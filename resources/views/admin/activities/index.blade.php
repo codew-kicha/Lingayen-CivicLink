@@ -33,10 +33,15 @@
         'score' => $activity->check_score,
         'aiNames' => $activity->ai_names_count,
         'photos' => $activity->photos->values()->map(fn ($photo, $i) => [
+            'id' => $photo->id,
             'url' => route('activities.photo', [$activity, $photo]),
             'label' => 'Photo '.($i + 1),
             'summary' => $photo->summary(),
         ])->all(),
+        'analyzed' => $activity->photos->isNotEmpty() && $activity->photos->every(fn ($photo) => $photo->vision_at),
+        'visionUrl' => route('admin.activities.vision', $activity),
+        'checkIn' => $activity->checkInSummary(),
+        'checkInMap' => $activity->check_in_lat !== null ? "https://www.google.com/maps?q={$activity->check_in_lat},{$activity->check_in_lng}" : null,
         'verifyUrl' => route('admin.activities.verify', $activity),
         'rejectUrl' => route('admin.activities.reject', $activity),
         'linkUrl' => route('admin.activities.link-event', $activity),
@@ -89,6 +94,15 @@
                 @endforeach
             </div>
             <div class="ml-auto flex flex-wrap items-center gap-2">
+                {{-- On-device AI: runs in this browser, free; the models download once. --}}
+                @if ($unanalyzedActivities)
+                    <div x-data="photoAnalyzer(@js(route('admin.activities.vision-queue')))" class="flex flex-wrap items-center gap-2">
+                        <button type="button" class="btn-secondary btn-sm" @click="run()" :disabled="running">
+                            <x-phosphor-scan class="h-4 w-4" aria-hidden="true" />Analyze photos on this computer ({{ $unanalyzedActivities }})
+                        </button>
+                        <span class="text-xs text-muted" x-show="note" x-text="note" aria-live="polite"></span>
+                    </div>
+                @endif
                 @if ($aiEnabled && $unreadSheets)
                     <form method="POST" action="{{ route('admin.activities.read-sheets') }}">
                         @csrf
@@ -115,12 +129,16 @@
                     Verified ({{ \App\Services\SheetChecks::VERIFIED_FROM }} and up), Needs review, or Flagged (below {{ \App\Services\SheetChecks::FLAGGED_BELOW }}, or a reused file).
                     Open the ones that are not Verified; you decide each one.
                 </p>
-                <p>{{ $aiEnabled ? 'Sheets and photos are also read by AI (Claude) to count names, read the date and venue, and describe the photos.' : 'AI reading of sheets and photos is off.' }}</p>
+                <p>
+                    On-device AI checks that each photo shows the activity and counts the people in it. It runs on this computer,
+                    free, and no photo is sent to an outside service. A live check-in records where and when the organization was on site.
+                    {{ $aiEnabled ? 'Sheets and photos are also read by Claude to count names and read the date and venue.' : '' }}
+                </p>
             </div>
         </section>
     @endif
 
-    <div x-data="activityReview(@js($items))" @row-open="show($event.detail.index)">
+    <div x-data="activityReview(@js($items), @js(\App\Models\ActivityPhoto::VISION_PROMPTS))" @row-open="show($event.detail.index)">
         <section class="card">
             @if ($activities->isEmpty())
                 <x-empty-state :filtered="$filtered" :clear-url="route('admin.activities.index', $pending ? [] : ['status' => $currentStatus])"
@@ -244,6 +262,15 @@
                                 <dd class="tabular-nums text-ink" x-text="current.residents"></dd>
                                 <dt class="text-muted">Venue</dt>
                                 <dd class="text-ink" x-text="current.venue || 'Not given'"></dd>
+                                <template x-if="current.checkIn">
+                                    <dt class="text-muted">Live check-in</dt>
+                                </template>
+                                <template x-if="current.checkIn">
+                                    <dd class="text-ink">
+                                        <span x-text="current.checkIn"></span>
+                                        <a x-show="current.checkInMap" :href="current.checkInMap" target="_blank" rel="noopener" class="entity-link ml-1">Map<span class="sr-only"> (opens in a new tab)</span></a>
+                                    </dd>
+                                </template>
                                 <dt class="text-muted">Logged by</dt>
                                 <dd class="text-ink" x-text="current.loggedBy"></dd>
                                 <dt class="text-muted">Organized by</dt>
@@ -333,6 +360,11 @@
                                     </template>
                                 </ul>
                                 <p x-show="! current.photos.length" class="mt-2 text-sm text-muted">No photos were attached.</p>
+                                <div x-show="current.photos.length && current.status === 'pending'" class="mt-3 flex flex-wrap items-center gap-3">
+                                    <button type="button" class="btn-ghost btn-sm" @click="analyze()" :disabled="analyzing"
+                                            x-text="current.analyzed ? 'Analyze these photos again' : 'Analyze these photos (on-device AI)'"></button>
+                                    <span class="text-xs text-muted" x-show="analysisNote" x-text="analysisNote" aria-live="polite"></span>
+                                </div>
                             </section>
 
                             {{-- An LGU event logged as the organization's own: credit it as attending that event instead. --}}

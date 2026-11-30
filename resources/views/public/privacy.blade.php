@@ -24,7 +24,8 @@
                     <li><strong class="text-ink">About the representative:</strong> full name, email address, mobile number and password (stored only in scrambled form).</li>
                     <li><strong class="text-ink">About the organization:</strong> its name, sector, barangay, advocacy, logo, structure, and the names, positions and contact numbers of its officers and members.</li>
                     <li><strong class="text-ink">Accreditation requirements:</strong> the documents you upload, such as the accreditation form, officer list, by-laws and receipt.</li>
-                    <li><strong class="text-ink">Activities:</strong> the activities you log, residents reached, partner organizations and sign-in sheets.</li>
+                    <li><strong class="text-ink">Activities:</strong> the activities you log, residents reached, partner organizations, sign-in sheets and photos.
+                        If you use <em>Check in now</em> during an activity, also your phone's location at that moment (only if you allow it) and the photo you take.</li>
                     <li><strong class="text-ink">Security records:</strong> when an account signs in and the internet address it used, kept to protect accounts.</li>
                     <li><strong class="text-ink">Enquiries:</strong> your name, email and message when you use the Contact form.</li>
                 </ul>
@@ -36,7 +37,9 @@
                     <li>To review applications and issue, renew or revoke accreditation.</li>
                     <li>To verify logged activities and compute each organization's performance score. To help with this, the system
                         checks each sign-in sheet automatically (for example, that the same photo isn't attached twice). The text read
-                        from a sheet is used only for these checks and is not kept.</li>
+                        from a sheet is used only for these checks and is not kept. Activity photos are also checked by an AI model that
+                        runs on the Desk Office's own computer (does the photo show the activity, about how many people are in it); the
+                        photos are not sent to any outside service for this, and no one is identified.</li>
                     <li>To contact you about your application, your activities and your accreditation's expiry.</li>
                     <li>To list accredited organizations in the public directory and to prepare the office's reports.</li>
                 </ul>

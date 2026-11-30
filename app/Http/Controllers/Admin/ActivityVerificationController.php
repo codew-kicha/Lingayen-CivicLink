@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RejectActivityRequest;
 use App\Models\Activity;
+use App\Models\ActivityPhoto;
 use App\Models\AuditLog;
 use App\Models\LguEvent;
 use App\Notifications\ActivityVerified;
 use App\Services\PerformanceScoreCalculator;
+use App\Services\SheetChecks;
 use App\Services\SheetReader;
 use App\Support\ListPagination;
 use App\Support\Mailer;
@@ -17,6 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ActivityVerificationController extends Controller
@@ -86,6 +89,8 @@ class ActivityVerificationController extends Controller
                 'unchecked' => $waiting()->whereNull('check_status')->count(),
             ],
             'aiEnabled' => SheetReader::enabled(),
+            // Waiting activities with photos the on-device AI hasn't analyzed yet.
+            'unanalyzedActivities' => $waiting()->whereHas('photos', fn ($q) => $q->whereNull('vision_at'))->count(),
             'unreadSheets' => SheetReader::enabled() ? $waiting()->whereNotNull('evidence_path')->whereNull('ai_checked_at')->count() : 0,
         ]);
     }
@@ -135,6 +140,68 @@ class ActivityVerificationController extends Controller
         return LguEvent::whereDate('held_on', '>=', $dates->min()->copy()->subDays(self::LINK_WINDOW_DAYS)->toDateString())
             ->whereDate('held_on', '<=', $dates->max()->copy()->addDays(self::LINK_WINDOW_DAYS)->min(today())->toDateString())
             ->orderByDesc('held_on')->get(['id', 'title', 'held_on']);
+    }
+
+    /** Waiting activities analyzed per run of "Analyze photos on this computer". */
+    public const VISION_BATCH = 20;
+
+    /**
+     * Waiting activities with photos the on-device AI hasn't looked at yet, for the office's browser
+     * to analyze (resources/js/vision.js). The models run on the office's computer: no outside service.
+     */
+    public function visionQueue(): JsonResponse
+    {
+        $this->authorize('viewAny', Activity::class);
+
+        $activities = Activity::where('status', 'pending')
+            ->whereHas('photos', fn ($q) => $q->whereNull('vision_at'))
+            ->with(['photos' => fn ($q) => $q->whereNull('vision_at')])
+            ->oldest('created_at')->limit(self::VISION_BATCH)->get();
+
+        return response()->json([
+            'prompts' => ActivityPhoto::VISION_PROMPTS,
+            'activities' => $activities->map(fn (Activity $activity) => [
+                'title' => $activity->title,
+                'url' => route('admin.activities.vision', $activity),
+                'photos' => $activity->photos->map(fn (ActivityPhoto $photo) => [
+                    'id' => $photo->id,
+                    'url' => route('activities.photo', [$activity, $photo]),
+                ])->values(),
+            ])->values(),
+        ]);
+    }
+
+    /** Saves what the on-device AI found in this activity's photos, and rescores it. */
+    public function vision(Request $request, Activity $activity): JsonResponse
+    {
+        $this->authorize('viewAny', Activity::class);
+        abort_unless($activity->status === 'pending', 422, 'This activity has already been reviewed.');
+
+        $data = $request->validate([
+            'photos' => ['required', 'array', 'max:'.ActivityPhoto::MAX],
+            'photos.*.id' => ['required', 'integer', Rule::exists('activity_photos', 'id')->where('activity_id', $activity->id)],
+            'photos.*.match' => ['required', 'numeric', 'between:0,1'],
+            'photos.*.label' => ['required', Rule::in(array_keys(ActivityPhoto::VISION_PROMPTS))],
+            'photos.*.other' => ['required', Rule::in(array_keys(ActivityPhoto::NOT_ACTIVITY))],
+            'photos.*.people' => ['required', 'integer', 'between:0,500'],
+        ]);
+
+        foreach ($data['photos'] as $result) {
+            $activity->photos()->whereKey($result['id'])->update([
+                'vision' => json_encode(['match' => round((float) $result['match'], 3), 'label' => $result['label'], 'other' => $result['other'], 'people' => (int) $result['people']]),
+                'vision_at' => now(),
+            ]);
+        }
+        SheetChecks::vision($activity->refresh());
+
+        return response()->json([
+            'check' => $activity->check_status,
+            'checkLabel' => $activity->checkLabel(),
+            'score' => $activity->check_score,
+            'findings' => $activity->checkFindings(),
+            'confirmations' => $activity->checkConfirmations(),
+            'photos' => $activity->photos()->get()->map(fn (ActivityPhoto $photo) => ['id' => $photo->id, 'summary' => $photo->summary()])->values(),
+        ]);
     }
 
     /** Reads up to READ_BATCH waiting sheets with the AI (those it hasn't read yet). */

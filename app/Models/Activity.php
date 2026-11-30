@@ -34,6 +34,7 @@ class Activity extends Model
         'organization_id', 'lgu_event_id', 'logged_by', 'verified_by', 'title', 'description', 'venue',
         'activity_date', 'participants_estimate', 'activity_source', 'status', 'verified_at', 'rejection_reason',
         'evidence_path', 'evidence_filename', 'evidence_mime', 'evidence_hash', 'evidence_phash',
+        'checked_in_at', 'check_in_lat', 'check_in_lng', 'check_in_accuracy',
     ];
 
     /** The automated result (SheetChecks): decision support for the reviewer, never a verdict. */
@@ -168,6 +169,9 @@ class Activity extends Model
             'check_findings' => 'array',
             'checked_at' => 'datetime',
             'ai_checked_at' => 'datetime',
+            'checked_in_at' => 'datetime',
+            'check_in_lat' => 'float',
+            'check_in_lng' => 'float',
         ];
     }
 
@@ -201,6 +205,20 @@ class Activity extends Model
     public function photos(): HasMany
     {
         return $this->hasMany(ActivityPhoto::class)->orderBy('id');
+    }
+
+    /** "Checked in on site 22 Nov 2026, 9:41 AM · 1 km from Lingayen (±15 m)", or null. */
+    public function checkInSummary(): ?string
+    {
+        if (! $this->checked_in_at) {
+            return null;
+        }
+        $place = $this->check_in_lat !== null && $this->check_in_lng !== null
+            ? number_format(ImageForensics::kmFromLingayen($this->check_in_lat, $this->check_in_lng)).' km from Lingayen'
+                .($this->check_in_accuracy ? " (±{$this->check_in_accuracy} m)" : '')
+            : 'location not shared';
+
+        return 'Checked in on site '.$this->checked_in_at->format('d M Y, g:i A').' · '.$place;
     }
 
     /** The LGU event this activity credits the organization for attending, if it is one. */

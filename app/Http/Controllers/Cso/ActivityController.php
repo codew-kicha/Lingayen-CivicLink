@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Cso;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreActivityRequest;
 use App\Models\Activity;
+use App\Models\ActivityPhoto;
+use App\Models\AuditLog;
 use App\Models\LguEvent;
 use App\Models\Organization;
 use App\Support\ListPagination;
@@ -54,6 +56,50 @@ class ActivityController extends Controller
             ->orderBy('held_on')->get()
             ->filter(fn (LguEvent $event) => $event->announcement?->reaches($organization, $accredited))
             ->take(10)->values();
+    }
+
+    /**
+     * Live on-site check-in (free emerging-tech verification): during the activity, the phone sends its
+     * location and a photo taken with its camera; the time is the server's own. It starts the activity
+     * as pending; the representative adds the sign-in sheet and the details afterwards with Edit.
+     */
+    public function checkIn(Request $request): RedirectResponse
+    {
+        $this->authorize('create', Activity::class);
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'venue' => ['nullable', 'string', 'max:150'],
+            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            // Within the Philippines; both or neither.
+            'lat' => ['nullable', 'required_with:lng', 'numeric', 'between:4,22'],
+            'lng' => ['nullable', 'required_with:lat', 'numeric', 'between:116,127'],
+            'accuracy' => ['nullable', 'integer', 'between:0,65000'],
+        ], [
+            'photo.required' => 'Take a photo of the activity with the camera.',
+            'lat.between' => 'That location is outside the Philippines.',
+            'lng.between' => 'That location is outside the Philippines.',
+        ]);
+
+        $organization = $request->user()->organization;
+        $activity = $organization->activities()->create([
+            'title' => $data['title'],
+            'venue' => $data['venue'] ?? null,
+            'description' => 'Checked in on site; details to follow.',
+            'activity_date' => today()->toDateString(),
+            'activity_source' => 'independent',
+            'status' => 'pending',
+            'logged_by' => $request->user()->id,
+            'checked_in_at' => now(),
+            'check_in_lat' => $data['lat'] ?? null,
+            'check_in_lng' => $data['lng'] ?? null,
+            'check_in_accuracy' => isset($data['accuracy']) ? (int) $data['accuracy'] : null,
+        ]);
+        ActivityPhoto::store($activity, $request->file('photo'), live: true);
+        $activity->checkSheet();
+        AuditLog::record('activity.checked_in', $organization, ['activity_id' => $activity->id, 'located' => isset($data['lat'])]);
+
+        return redirect()->route('cso.activities.index')
+            ->with('status', "Checked in at “{$activity->title}”. After the activity, open it below and add the sign-in sheet and details.");
     }
 
     public function store(StoreActivityRequest $request): RedirectResponse

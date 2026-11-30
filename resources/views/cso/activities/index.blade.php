@@ -13,6 +13,9 @@
     @else
         @if ($canLog)
             <x-slot:actions>
+                <button type="button" class="btn-secondary" @click="$dispatch('open-dialog', 'check-in')">
+                    <x-phosphor-map-pin class="h-4 w-4" aria-hidden="true" />Check in now
+                </button>
                 <button type="button" class="btn-primary" @click="$dispatch('open-dialog', 'log-activity')">
                     <x-phosphor-plus class="h-4 w-4" aria-hidden="true" />Log an activity
                 </button>
@@ -93,6 +96,9 @@
                                         <span class="font-semibold text-ink">{{ $activity->title }}</span>
                                         @if ($activity->isLguEvent())
                                             <span class="badge-info ml-1">LGU event</span>
+                                        @endif
+                                        @if ($activity->checked_in_at)
+                                            <span class="badge-success ml-1">Checked in on site</span>
                                         @endif
                                         @if ($activity->partnerOrganizations->isNotEmpty())
                                             <span class="block text-xs text-muted">With {{ $activity->partnerOrganizations->pluck('name')->join(', ', ' and ') }}</span>
@@ -197,6 +203,7 @@
 
         @if ($canLog)
             @include('cso.activities.log-dialog')
+            @include('cso.activities.check-in-dialog')
         @endif
         @include('cso.activities.withdraw-dialog')
     @endif

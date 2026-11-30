@@ -87,6 +87,27 @@ class SheetChecks
             self::checkPhoto($activity, $photo, 'Photo '.($i + 1), $others, $add, $ok);
         }
 
+        // Live on-site check-in: the phone's location and a camera photo, on the server's clock.
+        if ($activity->checked_in_at) {
+            $when = $activity->checked_in_at->format('g:i A');
+            if ($activity->checked_in_at->isSameDay($activity->activity_date)) {
+                $ok[] = "Checked in on site at {$when} on the activity date, with a live photo (server clock).";
+            } else {
+                $add('medium', 20, "Checked in on site on {$activity->checked_in_at->format('d M Y')}, not on the activity date.");
+            }
+            if ($activity->check_in_lat !== null && $activity->check_in_lng !== null) {
+                $km = ImageForensics::kmFromLingayen($activity->check_in_lat, $activity->check_in_lng);
+                $accuracy = $activity->check_in_accuracy ? " (±{$activity->check_in_accuracy} m)" : '';
+                if ($km > ImageForensics::NEAR_KM) {
+                    $add('medium', 15, 'Checked in '.number_format($km).' km from Lingayen.');
+                } else {
+                    $ok[] = "Check-in location is in Lingayen{$accuracy}.";
+                }
+            } else {
+                $add('low', 5, 'Checked in without sharing the location.');
+            }
+        }
+
         // Timing.
         $late = (int) $activity->activity_date->diffInDays($activity->created_at ?? now());
         if ($late > self::LATE_AFTER_DAYS) {
@@ -97,7 +118,61 @@ class SheetChecks
         $checks['free'] = $problems;
         $checks['ok'] = $ok;
         $activity->forceFill(['check_findings' => $checks, 'checked_at' => now()]);
+        self::applyVision($activity);
         self::settle($activity);
+    }
+
+    /** People in a photo versus residents reported: worth a look when reach is this many times more. */
+    public const REACH_PER_VISIBLE_PERSON = 15;
+
+    /**
+     * The on-device AI results the office saved for this activity's photos (resources/js/vision.js),
+     * as findings and confirmations. Kept apart from the free checks, so saving them never loses the
+     * sheet-text checks made at upload. Advice only, like every check.
+     */
+    public static function vision(Activity $activity): void
+    {
+        self::applyVision($activity);
+        self::settle($activity);
+    }
+
+    private static function applyVision(Activity $activity): void
+    {
+        $problems = [];
+        $ok = [];
+        $photos = $activity->photos()->get()->values();
+        $analyzed = $photos->filter(fn (ActivityPhoto $photo) => $photo->vision);
+
+        foreach ($photos as $i => $photo) {
+            if (! $photo->vision) {
+                continue;
+            }
+            $name = 'Photo '.($i + 1);
+            $percent = round((float) ($photo->vision['match'] ?? 0) * 100).'%';
+            if ($photo->showsActivity()) {
+                $ok[] = "{$name} matches “{$activity->title}” (on-device AI, {$percent}).";
+            } else {
+                $problems[] = ['text' => "{$name} may not show the activity".($photo->resembles() ? '; it looks most like '.$photo->resembles() : '')
+                    ." (on-device AI, {$percent} match).", 'level' => 'medium', 'points' => 20];
+            }
+        }
+
+        if ($analyzed->isNotEmpty()) {
+            $most = (int) $analyzed->max(fn (ActivityPhoto $photo) => (int) ($photo->vision['people'] ?? 0));
+            $reached = (int) $activity->participants_estimate;
+            if ($most === 0) {
+                $problems[] = ['text' => 'No people are visible in the photos (on-device AI).', 'level' => 'low', 'points' => 10];
+            } elseif ($reached >= 50 && $reached > $most * self::REACH_PER_VISIBLE_PERSON) {
+                $problems[] = ['text' => "The photos show about {$most} ".str('person')->plural($most)."; the activity reports {$reached} residents reached.", 'level' => 'low', 'points' => 10];
+            } else {
+                $ok[] = "The photos show about {$most} ".str('person')->plural($most).' (on-device AI).';
+            }
+        }
+
+        $checks = $activity->check_findings ?? [];
+        $checks['vision'] = $problems;
+        $checks['vision_ok'] = $ok;
+        $activity->forceFill(['check_findings' => $checks]);
     }
 
     /** The score and the result from every finding so far, free and AI. */
@@ -127,7 +202,7 @@ class SheetChecks
         $checks = $activity->check_findings ?? [];
         $all = array_map(
             fn ($finding) => is_array($finding) ? $finding : ['text' => (string) $finding, 'level' => 'medium', 'points' => 20],
-            array_merge($checks['free'] ?? [], $checks['ai'] ?? []),
+            array_merge($checks['free'] ?? [], $checks['ai'] ?? [], $checks['vision'] ?? []),
         );
         usort($all, fn ($a, $b) => $b['points'] <=> $a['points']);
 
@@ -145,7 +220,7 @@ class SheetChecks
     {
         $checks = $activity->check_findings ?? [];
 
-        return array_merge($checks['ok'] ?? [], $checks['ai_ok'] ?? []);
+        return array_merge($checks['ok'] ?? [], $checks['ai_ok'] ?? [], $checks['vision_ok'] ?? []);
     }
 
     public static function normalize(string $text): string

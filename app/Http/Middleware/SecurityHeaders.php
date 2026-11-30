@@ -20,7 +20,9 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');           // no clickjacking via iframes
         $response->headers->set('X-Content-Type-Options', 'nosniff');       // uploads can't be sniffed into scripts
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        // Location only for this site's own pages (the live activity check-in asks for it); never for
+        // embedded content. The check-in photo uses the phone's camera app, which this doesn't govern.
+        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
 
         // Don't advertise the PHP version: scanners use it to pick targets (PHP2Shell, October 2026).
         header_remove('X-Powered-By');

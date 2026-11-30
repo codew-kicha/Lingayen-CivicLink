@@ -880,12 +880,103 @@ function adjustNavCount(key, delta) {
     });
 }
 
+// A JSON POST with the page's CSRF token; the parsed answer, or an Error with the server's message.
+async function postJson(url, body) {
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+        },
+        body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message ?? `The server answered ${response.status}.`);
+    return data;
+}
+
+// The AI model download's progress, as a line for the person waiting (first run only; then cached).
+function modelProgress(event) {
+    return event.status === 'progress' && String(event.file ?? '').endsWith('.onnx')
+        ? `Downloading the AI model, once: ${Math.round(event.progress ?? 0)}%`
+        : null;
+}
+
+// Activities (CSO): "Check in now". The phone's location, asked for when the dialog opens; the
+// server adds its own clock. Refusing it still allows the check-in, and the office sees that.
+Alpine.data('checkIn', () => ({
+    lat: '',
+    lng: '',
+    accuracy: '',
+    status: 'idle',         // idle, locating, located, denied, unavailable
+
+    locate() {
+        if (!('geolocation' in navigator)) {
+            this.status = 'unavailable';
+            return;
+        }
+        this.status = 'locating';
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                this.lat = position.coords.latitude.toFixed(6);
+                this.lng = position.coords.longitude.toFixed(6);
+                this.accuracy = Math.round(position.coords.accuracy);
+                this.status = 'located';
+            },
+            (error) => { this.status = error.code === 1 ? 'denied' : 'unavailable'; },
+            { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+        );
+    },
+}));
+
+// Verify activities: "Analyze photos on this computer". The office's browser runs the on-device AI
+// (vision.js) on waiting activities' photos it hasn't analyzed, sends each result, then reloads so the
+// list shows the new scores. Free: nothing leaves this computer except the results.
+Alpine.data('photoAnalyzer', (queueUrl) => ({
+    running: false,
+    note: '',
+
+    async run() {
+        if (this.running) return;
+        this.running = true;
+        this.note = 'Loading the AI model…';
+        try {
+            const { analyzePhoto } = await import('./vision.js');
+            const response = await fetch(queueUrl, { headers: { Accept: 'application/json' } });
+            const { prompts, activities } = await response.json();
+            const total = activities.reduce((n, activity) => n + activity.photos.length, 0);
+            let done = 0;
+            for (const activity of activities) {
+                const photos = [];
+                for (const photo of activity.photos) {
+                    this.note = `Analyzing photo ${done + 1} of ${total}…`;
+                    const result = await analyzePhoto(photo.url, activity.title, prompts, (event) => {
+                        this.note = modelProgress(event) ?? this.note;
+                    });
+                    photos.push({ id: photo.id, ...result });
+                    done++;
+                }
+                await postJson(activity.url, { photos });
+            }
+            this.note = `Analyzed ${done} ${done === 1 ? 'photo' : 'photos'}. Updating the list…`;
+            window.location.reload();
+        } catch (error) {
+            this.note = `The analysis stopped: ${error.message ?? error}. Check the internet connection and try again.`;
+            this.running = false;
+        }
+    },
+}));
+
 // Verify activities: the review dialog for the rows on this page. Verifying or rejecting closes the
 // dialog, hides the row, lowers the sidebar badge and shows a toast with Undo. The decision is only
 // sent once the toast times out (or right away when the next decision is made or the page is left),
 // so Undo never has to reverse a notification or a recalculated score.
-Alpine.data('activityReview', (items) => ({
+Alpine.data('activityReview', (items, prompts = {}) => ({
     items,                  // [{ id, title, ..., verifyUrl, rejectUrl }] in table order
+    prompts,                // what the on-device AI compares photos with (App\Models\ActivityPhoto)
+    analyzing: false,
+    analysisNote: '',
     decided: [],            // ids hidden from the list (sent, or waiting in `pending`)
     index: 0,
     eventId: '',            // "This was an LGU event": the event to credit instead
@@ -944,6 +1035,38 @@ Alpine.data('activityReview', (items) => ({
 
     verify() {
         this.decide(this.current.verifyUrl, {}, 'Activity verified.');
+    },
+
+    // The on-device AI on the open activity's photos (vision.js); the dialog updates in place.
+    async analyze() {
+        const item = this.current;
+        if (!item?.photos.length || this.analyzing) return;
+        this.analyzing = true;
+        this.analysisNote = 'Loading the AI model…';
+        try {
+            const { analyzePhoto } = await import('./vision.js');
+            const photos = [];
+            for (const [i, photo] of item.photos.entries()) {
+                this.analysisNote = `Analyzing photo ${i + 1} of ${item.photos.length}…`;
+                const result = await analyzePhoto(photo.url, item.title, this.prompts, (event) => {
+                    this.analysisNote = modelProgress(event) ?? this.analysisNote;
+                });
+                photos.push({ id: photo.id, ...result });
+            }
+            const answer = await postJson(item.visionUrl, { photos });
+            Object.assign(item, {
+                check: answer.check, checkLabel: answer.checkLabel, score: answer.score,
+                findings: answer.findings, confirmations: answer.confirmations, analyzed: true,
+            });
+            answer.photos.forEach(({ id, summary }) => {
+                const photo = item.photos.find((p) => p.id === id);
+                if (photo) photo.summary = summary;
+            });
+            this.analysisNote = '';
+        } catch (error) {
+            this.analysisNote = `The analysis stopped: ${error.message ?? error}. Check the internet connection and try again.`;
+        }
+        this.analyzing = false;
     },
 
     // An LGU event logged as the organization's own: credited as attending that event instead.

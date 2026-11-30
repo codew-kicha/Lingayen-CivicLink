@@ -92,6 +92,9 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('/activities/{activity}/verify', [Admin\ActivityVerificationController::class, 'verify'])->name('activities.verify');
     Route::post('/activities/{activity}/reject', [Admin\ActivityVerificationController::class, 'reject'])->name('activities.reject');
     Route::post('/activities/{activity}/link-event', [Admin\ActivityVerificationController::class, 'linkToEvent'])->name('activities.link-event');
+    // On-device AI: the office's browser analyzes waiting photos and sends back what it found.
+    Route::get('/activities-vision-queue', [Admin\ActivityVerificationController::class, 'visionQueue'])->name('activities.vision-queue');
+    Route::post('/activities/{activity}/vision', [Admin\ActivityVerificationController::class, 'vision'])->name('activities.vision');
 
     Route::get('/organizations', [Admin\OrganizationModerationController::class, 'index'])->name('organizations.index');
     Route::get('/organizations/create', [Admin\OrganizationModerationController::class, 'create'])->name('organizations.create');
@@ -180,6 +183,7 @@ Route::middleware(['auth', 'verified', 'role:cso_rep'])->prefix('cso')->name('cs
 
     Route::get('/activities', [Cso\ActivityController::class, 'index'])->name('activities.index');
     Route::post('/activities', [Cso\ActivityController::class, 'store'])->name('activities.store');
+    Route::post('/activities/check-in', [Cso\ActivityController::class, 'checkIn'])->middleware('throttle:10,1')->name('activities.check-in');
     Route::get('/activities/{activity}/edit', [Cso\ActivityController::class, 'edit'])->name('activities.edit');
     Route::put('/activities/{activity}', [Cso\ActivityController::class, 'update'])->name('activities.update');
     Route::delete('/activities/{activity}', [Cso\ActivityController::class, 'destroy'])->name('activities.destroy');

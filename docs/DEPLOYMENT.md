@@ -177,6 +177,9 @@ Upload `public/build` from your computer (or install Node on the server and run 
 - **Firewall:** allow only SSH, 80 and 443. MySQL must listen on 127.0.0.1 only.
 - After every code update: `git pull`, `composer install --no-dev -o`, `php artisan migrate --force`,
   then the three cache commands again.
+- On-device photo AI (Verify activities › "Analyze photos on this computer") needs nothing on the
+  server: the office's browser downloads two models (about 160 MB, from Hugging Face's CDN) the first
+  time and caches them. Run it once on the office computer before a demo so it's ready offline-fast.
 - After the update that adds activity photos and the confidence score (migration
   `2026_11_18_150000`): run `php artisan activities:recheck` once, so activities already waiting get
   a score. It needs PHP's `gd` and `exif` extensions (both on by default on Hostinger); without

@@ -42,6 +42,79 @@ final class DemoPhoto
         return $exif ? self::withExif($jpeg, $exif) : $jpeg;
     }
 
+    /**
+     * A phone screenshot (a chat or app screen: status bar, header, message bubbles, buttons), for
+     * testing that the on-device AI tells a screenshot from a photo of an activity. PNG, no camera data.
+     */
+    public static function screenshot(string $title = 'Group chat'): string
+    {
+        [$w, $h] = [390, 844];
+        $image = imagecreatetruecolor($w, $h);
+        $white = imagecolorallocate($image, 255, 255, 255);
+        $grey = imagecolorallocate($image, 229, 231, 235);
+        $dark = imagecolorallocate($image, 31, 41, 55);
+        $blue = imagecolorallocate($image, 37, 99, 235);
+        $green = imagecolorallocate($image, 220, 252, 231);
+        imagefilledrectangle($image, 0, 0, $w, $h, $white);
+        imagefilledrectangle($image, 0, 0, $w, 28, $dark);                  // status bar
+        imagestring($image, 2, 12, 7, '9:41', $white);
+        imagestring($image, 2, $w - 60, 7, '5G  87%', $white);
+        imagefilledrectangle($image, 0, 28, $w, 86, $blue);                 // app header
+        imagestring($image, 5, 56, 48, $title, $white);
+        for ($i = 0, $y = 110; $y < $h - 120; $i++, $y += 92) {             // message bubbles
+            $mine = $i % 2 === 1;
+            [$x1, $x2] = $mine ? [120, $w - 16] : [16, $w - 120];
+            imagefilledrectangle($image, $x1, $y, $x2, $y + 70, $mine ? $green : $grey);
+            imagestring($image, 3, $x1 + 12, $y + 14, $mine ? 'Okay po, see you there!' : 'Meeting at the barangay hall', $dark);
+            imagestring($image, 2, $x1 + 12, $y + 38, $mine ? 'Thank you' : 'tomorrow 8 AM, bring IDs', $dark);
+        }
+        imagefilledrectangle($image, 12, $h - 70, $w - 80, $h - 24, $grey);   // message box and send button
+        imagestring($image, 3, 26, $h - 54, 'Type a message', $dark);
+        imagefilledellipse($image, $w - 44, $h - 47, 46, 46, $blue);
+
+        return self::png($image);
+    }
+
+    /** A photo of a printed page (a typed list on paper, no people), for the same test. JPEG. */
+    public static function documentPhoto(string $heading = 'ATTENDANCE SHEET'): string
+    {
+        [$w, $h] = [900, 1200];
+        $image = imagecreatetruecolor($w, $h);
+        imagefilledrectangle($image, 0, 0, $w, $h, imagecolorallocate($image, 120, 104, 86));   // a desk
+        $paper = imagecolorallocate($image, 246, 244, 236);
+        $ink = imagecolorallocate($image, 40, 40, 40);
+        $line = imagecolorallocate($image, 170, 170, 170);
+        imagefilledrectangle($image, 90, 70, $w - 90, $h - 70, $paper);
+        imagestring($image, 5, 330, 120, $heading, $ink);
+        imagestring($image, 3, 140, 170, 'Name of Organization: ____________________   Date: __________', $ink);
+        for ($row = 0, $y = 230; $y < $h - 140; $row++, $y += 38) {
+            imageline($image, 130, $y, $w - 130, $y, $line);
+            imagestring($image, 3, 140, $y + 10, ($row + 1).'.  Juan Dela Cruz            Brgy. Poblacion        ________', $ink);
+        }
+
+        return self::encode($image);
+    }
+
+    private static function png($image): string
+    {
+        ob_start();
+        imagepng($image);
+        $bytes = (string) ob_get_clean();
+        imagedestroy($image);
+
+        return $bytes;
+    }
+
+    private static function encode($image): string
+    {
+        ob_start();
+        imagejpeg($image, null, 85);
+        $bytes = (string) ob_get_clean();
+        imagedestroy($image);
+
+        return $bytes;
+    }
+
     /** The JPEG with an Exif segment holding the given camera data, right after its start marker. */
     public static function withExif(string $jpeg, array $exif): string
     {

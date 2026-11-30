@@ -43,6 +43,43 @@ class DateHandlingTest extends TestCase
         $this->assertSame(1, $summary['independent']);
     }
 
+    public function test_the_app_runs_on_philippine_time_and_old_times_move_forward_eight_hours(): void
+    {
+        $this->assertSame('Asia/Manila', config('app.timezone'));
+
+        $activity = Activity::factory()->create(['activity_date' => '2026-11-20']);
+        DB::table('activities')->where('id', $activity->id)->update(['created_at' => '2026-11-20 01:30:00']);
+
+        (include database_path('migrations/2026_11_30_120000_store_times_in_philippine_time.php'))->up();
+
+        $row = DB::table('activities')->where('id', $activity->id)->first(['created_at', 'activity_date']);
+        $this->assertSame(['2026-11-20 09:30:00', '2026-11-20'], [$row->created_at, $row->activity_date]);
+    }
+
+    public function test_times_move_only_once_when_the_server_holds_other_databases_with_the_same_tables(): void
+    {
+        // A MySQL server with other apps' databases (each with a users table) is modelled by an
+        // SQLite connection with a second database attached that has the same table.
+        config(['database.connections.shared_server' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => false]]);
+        $default = DB::getDefaultConnection();
+        DB::setDefaultConnection('shared_server');
+        try {
+            DB::statement('create table users (id integer primary key, created_at datetime)');
+            DB::statement("attach database ':memory:' as other_app");
+            DB::statement('create table other_app.users (id integer primary key, created_at datetime)');
+            DB::table('users')->insert(['id' => 1, 'created_at' => '2026-11-20 01:30:00']);
+            DB::statement("insert into other_app.users (id, created_at) values (1, '2026-11-20 01:30:00')");
+
+            (include database_path('migrations/2026_11_30_120000_store_times_in_philippine_time.php'))->up();
+
+            $this->assertSame('2026-11-20 09:30:00', DB::table('users')->value('created_at'));
+            $this->assertSame('2026-11-20 01:30:00', DB::selectOne('select created_at from other_app.users')->created_at, 'Another database is never changed.');
+        } finally {
+            DB::setDefaultConnection($default);
+            DB::purge('shared_server');
+        }
+    }
+
     public function test_an_accreditation_expiring_today_counts_as_expiring(): void
     {
         $organization = Organization::factory()->accredited()->create(['name' => 'Ends Today Circle']);

@@ -66,6 +66,10 @@ far, and what would change.
   and the privacy notice must say so. The AI is told not to name or describe individual people.
 - **If approved:** set `ANTHROPIC_API_KEY` and `AI_SHEET_READER=true` on the server. Cost is about
   PHP 20 to 40 per 1,000 sheets with Claude Haiku 5.5.
+- **On-device AI needs no such approval:** checking that each photo shows the activity (CLIP) and
+  counting the people in it (YOLOS) runs in the office's own browser (Transformers.js). The photos are
+  not sent anywhere, so it is on for everyone at no cost. Live check-in records a phone's location
+  only when the representative uses it and allows it (the privacy notice says so).
 - **If not:** leave it off. The free checks still run on the server and nothing leaves it: reused
   or re-saved pictures (perceptual fingerprint), the photos' camera data (date taken, editing app,
   GPS), the typed sheet against the date, title and venue, and late logging. Together they give the

@@ -667,6 +667,12 @@ class DatabaseSeeder extends Seeder
             ], 'Multi-purpose hall'],
         ];
 
+        // The first was also checked in on site, live: on the day, in Lingayen, with a camera photo.
+        $waiting[0]->update([
+            'checked_in_at' => $waiting[0]->activity_date->copy()->setTime(8, 55), 'check_in_accuracy' => 12,
+            'check_in_lat' => 16.0301, 'check_in_lng' => 120.2254,
+        ]);
+
         foreach ($plans as [$activity, $photos, $venue]) {
             $activity->update(['venue' => "{$venue}, Brgy. {$activity->organization->barangay}"]);
             foreach ($photos as $i => $bytes) {
@@ -678,6 +684,7 @@ class DatabaseSeeder extends Seeder
                     'hash' => hash('sha256', $bytes),
                     'phash' => ImageForensics::fingerprint($real),
                     'metadata' => ImageForensics::metadata($real) ?: null,
+                    'captured_live' => $activity->is($waiting[0]) && $i === 0,
                 ]);
             }
             $text = "ATTENDANCE / SIGN-IN SHEET. {$activity->organization->name}. Activity: {$activity->title}. Date: {$activity->activity_date->format('F j, Y')}. Venue: {$activity->venue}.";
