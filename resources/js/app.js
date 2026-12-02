@@ -6,28 +6,19 @@ import focus from '@alpinejs/focus';
 // x-trap: focus trapping for the navigation drawer.
 Alpine.plugin(focus);
 
-// Home-page hero: rotates through recently verified activities (DESIGN_SYSTEM.md §0, §4).
-// Every entry is server-rendered, so with JS off the newest one simply stays on screen.
-Alpine.data('activityTicker', (count) => ({
-    current: 0,
-    userPaused: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    hovered: false,
-    focused: false,
-
+// Sign-in pages: the submit button says it is working and can't be pressed twice. Reset when the page
+// comes back from the browser's cache (Back button), so the button is never left disabled.
+Alpine.data('authForm', () => ({
+    submitting: false,
     init() {
-        if (count > 1) {
-            setInterval(() => this.advance(), 6000);
-        }
+        window.addEventListener('pageshow', () => { this.submitting = false; });
     },
-
-    get playing() {
-        return !this.userPaused && !this.hovered && !this.focused;
-    },
-
-    advance() {
-        if (this.playing && !document.hidden) {
-            this.current = (this.current + 1) % count;
+    submit(event) {
+        if (this.submitting) {
+            event.preventDefault();
+            return;
         }
+        this.submitting = true;
     },
 }));
 
@@ -139,6 +130,32 @@ if (document.documentElement.classList.contains('motion-ok')) {
     });
 
     revealInBatches(document.querySelectorAll('.reveal, .reveal-line, .reveal-photo'));
+
+    // A section's heading block and its one photo reveal once as they enter (app.css). The class that
+    // hides them is set here, so if this script never runs nothing stays hidden.
+    // Checked on scroll rather than with an IntersectionObserver: a jump (an anchor link, the End key)
+    // can carry a section past the screen without it ever intersecting, and it would stay hidden.
+    // Anything at or above the fold is revealed, so nothing is ever left behind.
+    let pending = [...document.querySelectorAll('.reveal-section, .reveal-image')];
+    if (pending.length) {
+        let queued = false;
+        const check = () => {
+            queued = false;
+            const fold = window.innerHeight * 0.92;
+            pending = pending.filter((element) => {
+                if (element.getBoundingClientRect().top >= fold) return true;
+                element.classList.add('is-revealed');
+                return false;
+            });
+            if (!pending.length) window.removeEventListener('scroll', onScroll);
+        };
+        const onScroll = () => {
+            if (!queued) { queued = true; requestAnimationFrame(check); }
+        };
+        check();   // what is already on screen shows at once, never animated in late
+        window.addEventListener('scroll', onScroll, { passive: true });
+        document.documentElement.classList.add('js-reveal');
+    }
 }
 
 // Application form: reads each requirement as it is chosen and says whether it looks like the

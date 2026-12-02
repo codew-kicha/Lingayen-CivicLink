@@ -30,7 +30,7 @@ class ApplicationSteps
 {
     /** Every step, in order; the first two happen at sign-up, the last is the SB's. */
     public const STEPS = [
-        'account' => 'Account',
+        'account' => 'Register your organization',
         'email' => 'Confirm email',
         'members' => 'Members',
         'form' => 'Accreditation form',

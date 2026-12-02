@@ -90,7 +90,7 @@
                         </thead>
                         @foreach ($activities as $activity)
                             {{-- One tbody per activity, so its detail row opens right under it. --}}
-                            <tbody x-data="{ open: false }">
+                            <tbody id="activity-{{ $activity->id }}" class="scroll-mt-12" x-data="{ open: location.hash === '#activity-{{ $activity->id }}' }">
                                 <tr class="table-row cursor-pointer" @click="if (! $event.target.closest('a, button')) open = ! open">
                                     <td class="table-cell pl-6">
                                         <span class="font-semibold text-ink">{{ $activity->title }}</span>

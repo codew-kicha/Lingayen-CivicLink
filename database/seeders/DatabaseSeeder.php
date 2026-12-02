@@ -784,7 +784,7 @@ class DatabaseSeeder extends Seeder
      * Placeholder uploads with realistic OCR pre-check results. $ocr overrides the text "read" from
      * a requirement, to show the reviewer's flags (a wrong file, a handwritten scan).
      */
-    private function documents(Organization $organization, ApplicationModel $application, bool $expiring = false, array $ocr = [], ?array $only = null): void
+    public static function documents(Organization $organization, ApplicationModel $application, bool $expiring = false, array $ocr = [], ?array $only = null): void
     {
         $readText = [
             'accreditation_form' => "ACCREDITATION FORM For New Application (CSO). Name of Organization: {$organization->name}. Name of Representative. Place of Operation: Barangay {$organization->barangay}.",

@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\ApplicationSteps;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,7 +31,7 @@ class RegistrationTest extends TestCase
     public function test_registration_screen_can_be_rendered(): void
     {
         $this->get('/register')->assertOk()
-            ->assertSee('Step 1 of 6')
+            ->assertSee('Step 1 of '.count(ApplicationSteps::STEPS))
             ->assertSee('Organization name')
             ->assertDontSee('name="password_confirmation"', false)
             ->assertSee('Already registered?');

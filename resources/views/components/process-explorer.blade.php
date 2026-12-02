@@ -20,7 +20,7 @@
                     <button type="button" id="step-{{ $i }}-button" @click="choose({{ $i }})" @keydown="keys($event, {{ $i }})"
                             :aria-expanded="(active === {{ $i }}).toString()" aria-controls="step-{{ $i }}-detail"
                             class="group grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 rounded-md py-2 pr-3 text-left transition-colors duration-fast ease-out-strong hover:bg-brand-50 focus-visible:outline-focus"
-                            :class="shown === {{ $i }} && 'lg:bg-brand-50'">
+                            :class="shown === {{ $i }} && 'lg:bg-brand-50 lg:ring-1 lg:ring-brand-100'">
                         <span data-on="{{ $i === 0 ? 'true' : 'false' }}" :data-on="(shown >= {{ $i }}).toString()"
                               class="relative flex h-10 w-10 items-center justify-center rounded-full border-2 border-brand-200 bg-paper font-semibold tabular-nums text-brand-700 ring-4 ring-paper transition-colors duration-base
                                      data-[on=true]:border-brand-800 data-[on=true]:bg-brand-800 data-[on=true]:text-paper">{{ $i + 1 }}</span>
@@ -33,7 +33,7 @@
                     </button>
                     {{-- Phones: the step opens in place. --}}
                     <div id="step-{{ $i }}-detail" x-show="active === {{ $i }}" @if ($i > 0) x-cloak @endif
-                         x-transition:enter="transition duration-base ease-out-strong" x-transition:enter-start="-translate-y-1 opacity-0"
+                         x-transition:enter="transition duration-nav ease-out-strong" x-transition:enter-start="-translate-y-1 opacity-0"
                          class="pb-4 pl-12 pr-2 lg:hidden">
                         @include('components.partials.process-step', ['step' => $step])
                     </div>
@@ -44,10 +44,10 @@
 
     {{-- Wide screens: the chosen step in full. --}}
     <div class="hidden lg:block">
-        <div class="sticky top-24 rounded-lg border border-line bg-paper p-8 shadow-panel" aria-live="polite">
+        <div class="sticky top-24 border-t-4 border-brand-800 bg-paper p-8 ring-1 ring-line" aria-live="polite">
             @foreach ($steps as $i => $step)
                 <section x-show="shown === {{ $i }}" @if ($i > 0) x-cloak @endif aria-label="Step {{ $i + 1 }}: {{ $step['title'] }}"
-                         x-transition:enter="transition duration-base ease-out-strong" x-transition:enter-start="translate-y-1 opacity-0">
+                         x-transition:enter="transition duration-nav ease-out-strong" x-transition:enter-start="translate-y-1 opacity-0">
                     <p class="text-sm font-semibold tabular-nums text-brand-600">Phase {{ $i + 1 }} of {{ $count }}</p>
                     <h3 class="mt-1 font-serif text-3xl font-bold leading-tight text-brand-900">{{ $step['title'] }}</h3>
                     <div class="mt-4">@include('components.partials.process-step', ['step' => $step, 'large' => true])</div>

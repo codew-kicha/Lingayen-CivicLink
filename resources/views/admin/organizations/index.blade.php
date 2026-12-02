@@ -36,6 +36,7 @@
             <label for="status" class="field-label">Activity</label>
             <select id="status" name="status" class="field-input w-56">
                 <option value="">All organizations</option>
+                <option value="accredited" @selected(request('status') === 'accredited')>Accredited (active accreditation)</option>
                 <option value="expiring" @selected(request('status') === 'expiring')>Accreditation expiring (90 days)</option>
                 <option value="inactive" @selected(request('status') === 'inactive')>Inactive (6 months)</option>
                 <option value="at-risk" @selected(request('status') === 'at-risk')>At risk (analytics definition)</option>

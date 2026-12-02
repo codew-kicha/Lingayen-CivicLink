@@ -25,7 +25,8 @@
     /* Surfaces, borders, text */
     --color-surface: 253 253 253; /* oklch(0.995 0 0) cards, inputs, page on the public site */
     --color-surface-muted: 243 243 243; /* oklch(0.965 0 0) admin and CSO page background, neutral fills */
-    --color-band: 245 240 239; /* #f5f0ef public site alternating bands only: off-white tinted toward the maroon */
+    --color-band: 247 246 244; /* #f7f6f4 public site alternating bands only: warm off-white (Dec 2026 refinement) */
+    --color-gold: 198 161 91; /* #c6a15b muted gold: public hairlines, eyebrow labels on dark bands (decorative, never body text on light) */
     --color-border: 217 217 217; /* oklch(0.885 0 0) dividers and card borders */
     --color-border-strong: 143 143 143; /* oklch(0.65 0 0) input borders (3.18:1 on surface, WCAG 1.4.11) */
     --color-text: 43 37 34; /* oklch(0.27 0.01 50) body text (14.9:1) */

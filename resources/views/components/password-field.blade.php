@@ -11,25 +11,37 @@
 @php
     $id ??= $name;
     $error = $errors->getBag($bag)->first($name);
-    $describedBy = trim(($checklist ? "{$id}-rules " : '').($error ? "{$id}-error" : ''));
+    $describedBy = trim(($checklist ? "{$id}-rules " : '')."{$id}-caps".($error ? " {$id}-error" : ''));
 @endphp
 
-{{-- Show/hide toggle, plus an optional live checklist mirroring Password::defaults() in AppServiceProvider. --}}
-<div x-data="{ show: false, value: '' }">
+{{--
+    Password with a Show / Hide toggle (eye icon and the word, a 44px target), a Caps Lock warning while
+    typing, and an optional live checklist mirroring Password::defaults() in AppServiceProvider.
+--}}
+<div x-data="{ show: false, value: '', caps: false }">
     <label for="{{ $id }}" @class(['field-label', 'field-required' => $marked])>{{ $label }}</label>
     <div class="relative">
         <input id="{{ $id }}" name="{{ $name }}" type="password" :type="show ? 'text' : 'password'"
                x-model="value" required autocomplete="{{ $autocomplete }}"
-               @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+               @keydown="caps = $event.getModifierState && $event.getModifierState('CapsLock')"
+               @keyup="caps = $event.getModifierState && $event.getModifierState('CapsLock')"
+               @blur="caps = false"
+               aria-describedby="{{ $describedBy }}"
                @if ($error) aria-invalid="true" @endif
-               @class(['field-input pr-12', 'field-input-error' => $error])>
+               @class(['field-input pr-section', 'field-input-error' => $error])>
         <button type="button" x-cloak @click="show = ! show" :aria-pressed="show.toString()"
-                class="absolute inset-y-0 right-0 flex min-w-16 items-center justify-center rounded-r-sm px-3 text-sm
-                       font-semibold text-primary hover:bg-primary-subtle focus-visible:outline-focus">
+                class="absolute inset-y-0 right-0 flex min-h-11 min-w-20 items-center justify-center gap-tight rounded-r-sm px-3 text-sm
+                       font-semibold text-primary transition-colors duration-fast ease-out-strong hover:bg-primary-subtle focus-visible:outline-focus">
+            <x-phosphor-eye x-show="! show" class="h-4 w-4" aria-hidden="true" />
+            <x-phosphor-eye-slash x-show="show" class="h-4 w-4" aria-hidden="true" />
             <span x-text="show ? 'Hide' : 'Show'">Show</span>
             <span class="sr-only"> password</span>
         </button>
     </div>
+
+    <p id="{{ $id }}-caps" x-show="caps" x-cloak class="mt-2 flex items-center gap-tight text-sm text-warning" role="status">
+        <x-phosphor-warning class="h-4 w-4 shrink-0" aria-hidden="true" />Caps Lock is on.
+    </p>
 
     @if ($checklist)
         <ul id="{{ $id }}-rules" x-show="value.length" x-cloak class="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">

@@ -127,7 +127,7 @@
                     Each activity's sheet, photos and venue are checked automatically for reused or re-saved pictures, editing apps,
                     and photo dates and places that don't match, giving a confidence score from 0 to 100:
                     Verified ({{ \App\Services\SheetChecks::VERIFIED_FROM }} and up), Needs review, or Flagged (below {{ \App\Services\SheetChecks::FLAGGED_BELOW }}, or a reused file).
-                    Open the ones that are not Verified; you decide each one.
+                    Open the ones that are not Verified; you decide each one. The checks help you prioritise; they cannot prove a photo is genuine.
                 </p>
                 <p>
                     On-device AI checks that each photo shows the activity and counts the people in it. It runs on this computer,
@@ -312,7 +312,7 @@
                                         </ul>
                                     </div>
                                 </template>
-                                <p class="mt-2 text-xs text-muted">Decision support only: the checks can be wrong. You make the decision.</p>
+                                <p class="mt-2 text-xs text-muted">Decision support only: the checks can be wrong, and they cannot prove a photo is genuine. You make the decision.</p>
                             </section>
 
                             <section aria-labelledby="review-evidence">

@@ -25,6 +25,11 @@ class HeroVideoTest extends TestCase
         $this->assertStringContainsString('videos/lingayen_hero-poster.jpg?v='.filemtime(public_path('videos/lingayen_hero-poster.jpg')), $html);
     }
 
+    public function test_the_hero_search_says_what_it_does(): void
+    {
+        $this->get(route('home'))->assertSee('Search the directory')->assertDontSee('Check accreditation');
+    }
+
     public function test_the_video_stays_light_enough_for_phones(): void
     {
         $this->assertLessThan(6 * 1024 * 1024, filesize(public_path('videos/lingayen_hero.mp4')));

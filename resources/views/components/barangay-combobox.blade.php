@@ -4,7 +4,9 @@
     'value' => '',
     'error' => null,      // message to show, or null
     'marked' => true,     // red required asterisk (forms with a "* Required" legend)
+    'hint' => null,       // one line under the label
 ])
+@php $describedBy = trim(($hint ? "{$id}-hint " : '').($error ? "{$id}-error" : '')); @endphp
 
 {{--
     Searchable Barangay field (the `combobox` Alpine component in resources/js/app.js). The visible
@@ -13,6 +15,8 @@
 --}}
 <div x-data="combobox(@js(array_values(config('barangays'))), @js((string) $value))" class="relative" @focusout="settle()">
     <label for="{{ $id }}" @class(['field-label', 'field-required' => $marked])>Barangay</label>
+    @if ($hint)<p id="{{ $id }}-hint" class="-mt-1 mb-2 text-sm text-muted">{{ $hint }}</p>@endif
+    <div class="relative">
     <input id="{{ $id }}" name="{{ $name }}" x-ref="input" x-model="query" required autocomplete="off"
            role="combobox" aria-autocomplete="list" aria-controls="{{ $id }}-list"
            :aria-expanded="expanded.toString()"
@@ -22,8 +26,9 @@
            @keydown.escape="if (expanded) { expanded = false; $event.stopPropagation() }"
            placeholder="Type to search"
            @class(['field-input pr-12', 'field-input-error' => $error])
-           @if ($error) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
-    <x-phosphor-caret-up-down class="pointer-events-none absolute right-4 top-11 h-5 w-5 text-muted" aria-hidden="true" />
+           @if ($error) aria-invalid="true" @endif @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+    <x-phosphor-caret-up-down class="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" aria-hidden="true" />
+    </div>
     <ul id="{{ $id }}-list" role="listbox" aria-label="Barangays" x-ref="listbox" x-show="expanded" x-cloak class="listbox">
         <template x-for="(option, i) in matches" :key="option">
             <li role="option" :id="'{{ $id }}-' + i" :aria-selected="(option === query).toString()"

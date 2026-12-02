@@ -11,7 +11,7 @@
         </p>
 
         @php
-            $base = 'inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-md border px-3 text-sm font-semibold transition-colors duration-fast';
+            $base = 'inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-md border px-3 text-sm font-semibold transition-colors duration-fast';
             $link = $base.' border-brand-200 bg-paper text-brand-800 hover:border-brand-700 hover:bg-brand-50 focus-visible:outline-focus';
             $off = $base.' border-line bg-paper text-muted';
         @endphp

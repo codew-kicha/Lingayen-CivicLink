@@ -9,7 +9,7 @@
             Choose a password only you know.
         </x-slot:intro>
 
-        <form method="POST" action="{{ request()->fullUrl() }}" class="space-y-6">
+        <form method="POST" action="{{ request()->fullUrl() }}" class="space-y-6" x-data="authForm" @submit="submit($event)">
             @csrf
 
             <div>
@@ -21,7 +21,9 @@
             <x-password-field autocomplete="new-password" checklist />
             <x-password-field name="password_confirmation" label="Type the password again" autocomplete="new-password" />
 
-            <button type="submit" class="btn-primary w-full">Set password and sign in</button>
+            <button type="submit" class="btn-primary w-full" :disabled="submitting">
+            <span x-text="submitting ? 'Saving…' : 'Set password and sign in'">Set password and sign in</span>
+        </button>
         </form>
     @else
         <x-slot:heading>This link no longer works</x-slot:heading>

@@ -68,8 +68,8 @@ return [
         ],
         [
             'title' => 'Approval',
-            'detail' => 'After a favorable hearing, the Desk Office approves the application and issues the accreditation: three years when filed free, one year (renewed yearly) when the fee applied. The organization joins the public directory and may sit on a Local Special Body.',
-            'who' => 'Civil Society Desk Office',
+            'detail' => 'After a favorable hearing, the accreditation is approved and issued: three years when filed free, one year (renewed yearly) when the fee applied. The organization joins the public directory and may be chosen for a Local Special Body.',
+            'who' => 'Issued through the Civil Society Desk Office',
             'points' => [
                 'A reference code for your accreditation',
                 'Your verified activities appear on your public page',

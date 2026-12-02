@@ -33,15 +33,15 @@
                 ! $accreditation && $draft
                     ? ['Accreditation', 'Application in progress', "Step {$draftNumber} of {$totalSteps} · continue", 'clipboard-text', route('cso.application'), false]
                     : ($accreditation
-                    ? ['Accreditation', 'Active', "Until {$accreditation->expires_at->format('d M Y')} · {$daysLeft} days left", 'seal-check', null, $daysLeft <= 60]
+                    ? ['Accreditation', 'Active', "Until {$accreditation->expires_at->format('d M Y')} · {$daysLeft} days left".($openRenewal ? ' · renewal filed' : ''), 'seal-check', null, $daysLeft <= 60 && ! $openRenewal]
                     : ($showLapsed
                         ? ['Accreditation', 'Expired', "Ended {$lapsed->expires_at->format('d M Y')} · file a renewal", 'calendar-x', route('cso.application'), true]
                         : ($latestApplication
-                        ? ['Accreditation', ucfirst(str_replace('_', ' ', $latestApplication->status)), 'Latest application', 'clipboard-text', route('cso.applications.show', $latestApplication), false]
+                        ? ['Accreditation', $latestApplication->status === 'rejected' ? 'Not approved' : (\App\Models\ApplicationModel::PHASES[$latestApplication->phase()] ?? 'Application'), $latestApplication->phaseNote(), 'clipboard-text', route('cso.applications.show', $latestApplication), $latestApplication->status === 'requirements_pending']
                         : ['Accreditation', 'Not accredited', 'Apply when you are ready', 'seal-check', route('cso.application'), false]))),
                 ['Performance score', $score ? number_format($score->total_score * 100, 0).'%' : 'Not yet', 'Informational only', 'chart-line-up', null, false],
-                ['Verified activities', $verifiedActivities, 'All time', 'check-circle', route('cso.activities.index'), false],
-                ['Awaiting verification', $pendingActivities, 'Checked by the office', 'hourglass', route('cso.activities.index'), false],
+                ['Verified activities', $verifiedActivities, $verifiedAsPartner ? "All time · {$verifiedAsPartner} as a partner" : 'All time, including as a partner', 'check-circle', route('cso.activities.index', ['status' => 'verified']), false],
+                ['Awaiting verification', $pendingActivities, 'Logged, not yet checked by the office', 'hourglass', route('cso.activities.index', ['status' => 'pending']), false],
             ];
         @endphp
 
@@ -61,14 +61,18 @@
                 <x-phosphor-clipboard-text class="h-8 w-8 shrink-0 text-primary" aria-hidden="true" />
                 <div class="min-w-0 flex-1 basis-64">
                     <h2 id="draft-title" class="card-title">Your {{ $draft->type === 'renewal' ? 'renewal' : 'application' }} is in progress</h2>
-                    <p class="mt-1 text-sm text-muted">
-                        Step {{ $draftNumber }} of {{ $totalSteps }}: {{ \App\Services\ApplicationSteps::STEPS[$draftStep] }}. Everything so far is saved.
+                    @php $donePercent = (int) round(($draftNumber - 1) / $totalSteps * 100); @endphp
+                    <p class="mt-1 text-sm text-ink">
+                        Step {{ $draftNumber }} of {{ $totalSteps }} · <span class="tabular-nums">{{ $donePercent }}%</span> done
+                        <span class="ml-1 inline-flex items-center gap-1 text-success"><x-phosphor-check-circle class="h-4 w-4" aria-hidden="true" />Saved</span>
                     </p>
-                    <div class="mt-3 h-1.5 max-w-md overflow-hidden rounded-full bg-canvas" aria-hidden="true">
-                        <div class="h-full rounded-full bg-primary" style="width: {{ round(($draftNumber - 1) / $totalSteps * 100) }}%"></div>
+                    <div class="mt-2 h-1.5 max-w-md overflow-hidden rounded-full bg-canvas" role="progressbar" aria-label="Application progress"
+                         aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $donePercent }}">
+                        <div class="h-full rounded-full bg-primary" style="width: {{ $donePercent }}%"></div>
                     </div>
+                    <p class="mt-2 text-sm text-muted">Next: {{ \App\Services\ApplicationSteps::STEPS[$draftStep] }}.</p>
                 </div>
-                <a href="{{ route('cso.application') }}" class="btn-primary">Continue <x-phosphor-arrow-right class="h-4 w-4" aria-hidden="true" /></a>
+                <a href="{{ route('cso.application') }}" class="btn-primary">Continue: {{ Str::lower(\App\Services\ApplicationSteps::STEPS[$draftStep]) }} <x-phosphor-arrow-right class="h-4 w-4" aria-hidden="true" /></a>
             </section>
         @endif
 
@@ -92,13 +96,16 @@
             @foreach ($tiles as [$label, $value, $note, $icon, $url, $alert])
                 <{{ $url ? 'a' : 'div' }} @if ($url) href="{{ $url }}" @endif
                     @class([
-                        'card flex items-start gap-3 p-3 sm:gap-4 sm:p-4',
+                        'card group flex items-start gap-3 p-3 sm:gap-4 sm:p-4',
                         'border-warning/40 bg-warning-subtle' => $alert,
-                        'transition-colors duration-fast ease-out-strong hover:border-primary/40' => $url,
+                        'transition duration-base ease-out-strong hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-overlay focus-visible:outline-focus' => $url,
                     ])>
                     <x-dynamic-component :component="'phosphor-'.$icon" @class(['h-5 w-5 shrink-0 sm:h-6 sm:w-6', 'text-warning' => $alert, 'text-muted' => ! $alert]) aria-hidden="true" />
-                    <div class="min-w-0">
-                        <p class="text-sm text-muted">{{ $label }}</p>
+                    <div class="min-w-0 flex-1">
+                        <p class="flex items-center gap-1 text-sm text-muted">
+                            {{ $label }}
+                            @if ($url)<x-phosphor-arrow-right class="ml-auto h-4 w-4 text-primary transition-transform duration-fast ease-out-strong group-hover:translate-x-0.5" aria-hidden="true" />@endif
+                        </p>
                         <p @class(['text-card-title font-semibold tabular-nums', 'text-warning' => $alert, 'text-ink' => ! $alert])>{{ $value }}</p>
                         <p class="mt-1 text-xs text-muted">{{ $note }}</p>
                     </div>
@@ -126,6 +133,16 @@
                                 Reference code
                                 <span class="font-mono text-ink">{{ $accreditation->verification_code }}</span>
                             </p>
+                            @if ($openRenewal)
+                                <div class="mt-6 border-t border-line pt-4">
+                                    <div class="flex flex-wrap items-center gap-3">
+                                        <p class="text-sm font-semibold text-ink">Renewal in progress</p>
+                                        <a href="{{ route('cso.applications.show', $openRenewal) }}" class="ml-auto text-sm font-semibold text-primary hover:underline">View renewal</a>
+                                    </div>
+                                    <p class="mt-1 text-xs text-muted">Your current accreditation stays active while the renewal is processed.</p>
+                                    <x-phase-stepper :application="$openRenewal" class="mt-3" />
+                                </div>
+                            @endif
                         @elseif ($showLapsed)
                             <div class="flex flex-wrap items-center gap-3">
                                 <x-status-badge status="expired" />
@@ -142,9 +159,15 @@
                         @elseif ($latestApplication)
                             <div class="flex flex-wrap items-center gap-3">
                                 <x-status-badge :status="$latestApplication->status" />
+                                <span class="text-sm text-muted">{{ $latestApplication->phaseNote() }}</span>
                                 <a href="{{ route('cso.applications.show', $latestApplication) }}"
-                                   class="text-sm font-semibold text-primary hover:underline">View application</a>
+                                   class="ml-auto text-sm font-semibold text-primary hover:underline">View application</a>
                             </div>
+                            @if ($latestApplication->status === 'rejected' && $latestApplication->rejection_reason)
+                                <p class="mt-3 rounded-sm border border-danger/40 bg-danger-subtle px-3 py-2 text-sm text-danger">
+                                    <span class="font-semibold">Office's remarks:</span> {{ $latestApplication->rejection_reason }}
+                                </p>
+                            @endif
                             @if ($latestApplication->status !== 'rejected')
                                 <p class="mt-6 text-sm font-semibold text-ink">Where it stands</p>
                                 <x-phase-stepper :application="$latestApplication" class="mt-2" />
@@ -159,7 +182,12 @@
                 <section class="card" aria-labelledby="recent-title">
                     <div class="flex items-center gap-3 border-b border-line px-6 py-4">
                         <h2 id="recent-title" class="card-title">Recent activities</h2>
-                        <a href="{{ route('cso.activities.index') }}" class="ml-auto whitespace-nowrap text-sm font-semibold text-primary hover:underline">View all</a>
+                        @if ($pendingActivities)
+                            <a href="{{ route('cso.activities.index', ['status' => 'pending']) }}" class="ml-auto whitespace-nowrap text-sm font-semibold text-warning hover:underline">
+                                {{ $pendingActivities }} awaiting verification
+                            </a>
+                        @endif
+                        <a href="{{ route('cso.activities.index') }}" @class(['whitespace-nowrap text-sm font-semibold text-primary hover:underline', 'ml-auto' => ! $pendingActivities])>View all</a>
                     </div>
                     @if ($recentActivities->isEmpty())
                         <x-empty-state title="No activities logged yet." icon="check-square">
@@ -179,7 +207,12 @@
                                 <tbody>
                                     @foreach ($recentActivities as $activity)
                                         <tr>
-                                            <td class="table-cell pl-6 font-semibold text-ink">{{ $activity->title }}</td>
+                                            <td class="table-cell pl-6">
+                                                <a href="{{ route('cso.activities.index', ['status' => $activity->status]) }}#activity-{{ $activity->id }}" class="entity-link">{{ $activity->title }}</a>
+                                                @if ($activity->status === 'rejected' && $activity->rejection_reason)
+                                                    <span class="mt-1 block text-xs text-danger"><span class="font-semibold">Office's remarks:</span> {{ $activity->rejection_reason }}</span>
+                                                @endif
+                                            </td>
                                             <td class="table-cell"><x-status-badge :status="$activity->status" /></td>
                                             <td class="table-date pr-6" data-label="Held">{{ $activity->activity_date->format('d M Y') }}</td>
                                         </tr>
@@ -224,16 +257,17 @@
                         @if ($score)
                             <dl class="space-y-4 text-sm">
                                 @foreach ([
-                                    'Activity frequency' => $score->activity_frequency,
-                                    'Community reach' => $score->community_reach,
-                                    'Compliance timeliness' => $score->compliance_timeliness,
-                                    'Document currency' => $score->document_currency,
-                                ] as $label => $value)
+                                    'Activity frequency' => [$score->activity_frequency, 'Verified activities against a target of 12 a year.'],
+                                    'Community reach' => [$score->community_reach, 'People reached by verified activities against 1,000 a year.'],
+                                    'Compliance timeliness' => [$score->compliance_timeliness, 'How early the last renewal was filed; 50% until you have renewed once.'],
+                                    'Document currency' => [$score->document_currency, 'Required documents on file and not expired.'],
+                                ] as $label => [$value, $explain])
                                     <div>
                                         <div class="flex gap-3">
-                                            <dt class="text-muted">{{ $label }}</dt>
+                                            <dt class="text-ink">{{ $label }} <span class="text-xs text-muted">· 25%</span></dt>
                                             <dd class="ml-auto tabular-nums text-ink">{{ number_format($value * 100, 0) }}%</dd>
                                         </div>
+                                        <p class="text-xs text-muted">{{ $explain }}</p>
                                         <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-canvas" aria-hidden="true">
                                             <div class="h-full rounded-full bg-primary" style="width: {{ round($value * 100) }}%"></div>
                                         </div>
@@ -246,6 +280,10 @@
                             </p>
                         @endif
                         <p class="mt-6 border-t border-line pt-3 text-xs text-muted">
+                            @if ($score)
+                                Period {{ $score->period_start->format('d M Y') }} to {{ $score->period_end->format('d M Y') }}, updated {{ $score->computed_at->diffForHumans() }}.
+                                Only activities the office verified count, including those where you were tagged as a partner.
+                            @endif
                             This score is informational only. It does not affect accreditation or renewal decisions.
                         </p>
                     </div>

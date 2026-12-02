@@ -2,8 +2,9 @@
 <x-guest-layout>
     <x-slot:title>Confirm your email</x-slot:title>
     <x-slot:heading>Check your email</x-slot:heading>
+    <x-slot:eyebrow>Step {{ \App\Services\ApplicationSteps::number('email') }} of {{ count(\App\Services\ApplicationSteps::STEPS) }} · Confirm your email</x-slot:eyebrow>
+    <x-slot:aside>One more check before your application: the code proves the email is yours.</x-slot:aside>
     <x-slot:intro>
-        <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-brand-700">Step 2 of 6 · Confirm your email</span>
         We sent a 6-digit code to <strong class="font-semibold text-ink">{{ auth()->user()->email }}</strong>.
         Enter it below to confirm your email. It expires in {{ \App\Models\User::EMAIL_CODE_MINUTES }} minutes.
     </x-slot:intro>
@@ -14,7 +15,7 @@
         </p>
     @endif
 
-    <form method="POST" action="{{ route('verification.code') }}">
+    <form method="POST" action="{{ route('verification.code') }}" x-data="authForm" @submit="submit($event)">
         @csrf
         <label for="code" class="field-label">Confirmation code</label>
         <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
@@ -23,7 +24,9 @@
                class="field-input text-center font-mono text-2xl tracking-[0.5em] @error('code') field-input-error @enderror">
         @error('code')<p id="code-error" class="field-error">{{ $message }}</p>@enderror
 
-        <button type="submit" class="btn-primary mt-6 w-full">Confirm email</button>
+        <button type="submit" class="btn-primary mt-6 w-full" :disabled="submitting">
+            <span x-text="submitting ? 'Confirming…' : 'Confirm email'">Confirm email</span>
+        </button>
     </form>
 
     <div class="mt-6 border-t border-line pt-6 text-sm text-muted">

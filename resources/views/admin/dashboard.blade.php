@@ -7,11 +7,11 @@
     --}}
     @php
         $tiles = [
-            'review' => ['Applications to review', $counts['awaiting_review'], route('admin.applications.index'), 'clipboard-text', true, 'Open the review queue'],
+            'review' => ['Applications to review', $counts['awaiting_review'], route('admin.applications.index', ['status' => 'review']), 'clipboard-text', true, 'Open the review queue'],
             'activities' => ['Activities to verify', $counts['pending_activities'], route('admin.activities.index'), 'check-square', true, 'Open Verify activities'],
             'expiring' => ['Expiring within 90 days', $counts['expiring_soon'], route('admin.organizations.index', ['status' => 'expiring']), 'calendar-x', true, 'See all expiring'],
             'inactive' => ['Inactive CSOs', $counts['inactive'], route('admin.organizations.index', ['status' => 'inactive']), 'warning-circle', false, 'See all inactive'],
-            'accredited' => ['Active accreditations', $counts['active_accreditations'], route('admin.organizations.index'), 'seal-check', false, 'See the organizations'],
+            'accredited' => ['Active accreditations', $counts['active_accreditations'], route('admin.organizations.index', ['status' => 'accredited']), 'seal-check', false, 'See the accredited organizations'],
         ];
     @endphp
     <div x-data="{ open: null, toggle(key) { this.open = this.open === key ? null : key } }" @keydown.escape.window="open = null">
@@ -145,7 +145,7 @@
     <section class="card mt-6" aria-labelledby="top-title">
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line px-4 py-3">
             <h2 id="top-title" class="card-title">Top 10 performing CSOs</h2>
-            <p class="text-xs text-muted">By performance score · informational only</p>
+            <p class="text-xs text-muted">Accredited CSOs, by their latest performance score; ties by name. Informational only, not used for approval or renewal.</p>
             <a href="{{ route('admin.scorecards.index') }}" class="ml-auto whitespace-nowrap text-sm font-semibold text-primary hover:underline">All scorecards</a>
         </div>
 
@@ -184,7 +184,7 @@
         <section class="card" aria-labelledby="apps-title">
             <div class="flex items-center gap-3 border-b border-line px-4 py-3">
                 <h2 id="apps-title" class="card-title">Applications awaiting review</h2>
-                <a href="{{ route('admin.applications.index') }}" class="ml-auto whitespace-nowrap text-sm font-semibold text-primary hover:underline">View all {{ $counts['awaiting_review'] }}</a>
+                <a href="{{ route('admin.applications.index', ['status' => 'review']) }}" class="ml-auto whitespace-nowrap text-sm font-semibold text-primary hover:underline">View all {{ $counts['awaiting_review'] }}</a>
             </div>
 
             @if ($recentApplications->isEmpty())

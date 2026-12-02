@@ -45,8 +45,13 @@
 
     <div class="mx-auto max-w-7xl px-4 pb-12 pt-12 sm:px-6 lg:px-8">
         <p class="text-sm text-muted">
-            <span class="font-semibold tabular-nums text-ink">{{ $organizations->total() }}</span>
-            {{ Str::plural('organization', $organizations->total()) }} with an active accreditation{{ request()->hasAny(['q', 'sector', 'barangay']) ? ' match your search' : '' }}.
+            @if (request()->hasAny(['q', 'sector', 'barangay']))
+                <span class="font-semibold tabular-nums text-ink">{{ $organizations->total() }}</span> of
+                {{ number_format($listedTotal) }} accredited {{ Str::plural('organization', $listedTotal) }} match your search.
+            @else
+                <span class="font-semibold tabular-nums text-ink">{{ $organizations->total() }}</span>
+                {{ Str::plural('organization', $organizations->total()) }} with an active accreditation.
+            @endif
             Activity counts include work done as a partner of another organization.
         </p>
 

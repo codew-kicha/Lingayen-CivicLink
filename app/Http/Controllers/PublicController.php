@@ -7,6 +7,7 @@ use App\Models\Activity;
 use App\Models\AnnualReport;
 use App\Models\NewsPost;
 use App\Models\Organization;
+use App\Services\PublicRecord;
 use App\Services\ReportData;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class PublicController extends Controller
         return view('public.home', [
             // Newest verified activity per organization, and only organizations the public
             // directory already shows.
-            'ticker' => Activity::query()
+            'recent' => Activity::query()
                 ->where('status', 'verified')
                 ->whereIn('organization_id', $this->accreditedQuery()->select('id'))
                 ->with('organization:id,name,barangay')
@@ -30,7 +31,7 @@ class PublicController extends Controller
                 ->limit(40)
                 ->get()
                 ->unique('organization_id')
-                ->take(6)
+                ->take(5)
                 ->values()
                 ->map(fn (Activity $activity) => [
                     'title' => $activity->title,
@@ -40,20 +41,9 @@ class PublicController extends Controller
                     'url' => route('directory.show', $activity->organization_id),
                 ])
                 ->all(),
-            'stats' => [
-                ['value' => Accreditation::where('status', 'active')->count(), 'label' => 'Accredited organizations'],
-                ['value' => Activity::where('status', 'verified')->count(), 'label' => 'Verified activities'],
-                ['value' => (int) Activity::where('status', 'verified')->sum('participants_estimate'), 'label' => 'Residents reached'],
-                ['value' => Organization::whereHas('accreditations', fn ($q) => $q->where('status', 'active'))
-                    ->distinct('barangay')->count('barangay'), 'label' => 'Barangays represented'],
-            ],
-            'sectors' => $this->accreditedQuery()
-                ->selectRaw('sector as name, count(*) as count')
-                ->groupBy('sector')
-                ->orderByDesc('count')
-                ->orderBy('sector')
-                ->get()
-                ->toArray(),
+            // One way of counting, shared with the directory (App\Services\PublicRecord).
+            'figures' => PublicRecord::figures(),
+            'sectors' => PublicRecord::sectors(),
             'featured' => Accreditation::query()
                 ->where('status', 'active')
                 ->whereIn('organization_id', $this->accreditedQuery()->select('id'))
@@ -64,6 +54,7 @@ class PublicController extends Controller
                 ->get()
                 ->map(fn (Accreditation $accreditation) => [
                     'url' => route('directory.show', $accreditation->organization),
+                    'logo' => $accreditation->organization->logo_path,
                     'name' => $accreditation->organization->name,
                     'sector' => $accreditation->organization->sector,
                     'barangay' => $accreditation->organization->barangay,
@@ -71,11 +62,14 @@ class PublicController extends Controller
                     'accredited_on' => $accreditation->issued_at,
                 ])
                 ->all(),
-            'news' => NewsPost::where('status', 'published')
+            'news' => NewsPost::with('organizations:id,name')
+                ->where('status', 'published')
                 ->latest('published_at')
                 ->limit(3)
                 ->get()
                 ->map(fn ($post) => [
+                    'url' => route('resources').'#post-'.$post->id,
+                    'tags' => $post->organizations->pluck('name')->all(),
                     'date' => $post->published_at?->format('d M Y'),
                     'title' => $post->title,
                     'excerpt' => Str::limit(strip_tags($post->body), 140),
@@ -135,6 +129,7 @@ class PublicController extends Controller
 
         return view('public.directory', [
             'organizations' => $organizations,
+            'listedTotal' => PublicRecord::listed()->count(),
             'sectors' => config('sectors'),
             'barangays' => config('barangays'),
         ]);
@@ -203,8 +198,6 @@ class PublicController extends Controller
 
     private function accreditedQuery()
     {
-        return Organization::query()
-            ->where('public_visibility', true)
-            ->whereHas('accreditations', fn ($q) => $q->where('status', 'active'));
+        return PublicRecord::listed();
     }
 }

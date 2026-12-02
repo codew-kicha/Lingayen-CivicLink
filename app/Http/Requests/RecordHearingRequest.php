@@ -30,6 +30,27 @@ class RecordHearingRequest extends FormRequest
         ];
     }
 
+    /**
+     * The same hearing recorded twice (a double click, or the form sent again from the back button)
+     * would send the organization the same notice twice. A second record with the same date and
+     * outcome is refused; a different outcome on the same date is a real correction and allowed.
+     */
+    public function after(): array
+    {
+        return [function ($validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+            $already = $this->route('application')->hearings()
+                ->whereDate('held_on', $this->date('held_on')->toDateString())
+                ->where('outcome', $this->input('outcome'))
+                ->exists();
+            if ($already) {
+                $validator->errors()->add('held_on', 'This hearing is already recorded with the same date and outcome. The organization was notified once.');
+            }
+        }];
+    }
+
     public function messages(): array
     {
         return [

@@ -132,7 +132,9 @@
                 </ul>
             </div>
 
-            <div id="mobile-menu" x-show="open" x-cloak class="border-t border-brand-700 lg:hidden">
+            <div id="mobile-menu" x-show="open" x-cloak class="border-t border-brand-700 lg:hidden"
+                 x-transition:enter="transition duration-nav ease-out-strong" x-transition:enter-start="-translate-y-2 opacity-0"
+                 x-transition:leave="transition duration-fast ease-out-strong" x-transition:leave-end="opacity-0">
                 <ul class="px-4 py-2">
                     @foreach ($links as $route => $label)
                         @php $children = $menus[$route] ?? []; @endphp

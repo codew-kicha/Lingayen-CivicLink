@@ -399,7 +399,7 @@
      * Used once per section, with no eyebrow above it.
      */
     .section-title {
-        @apply font-serif text-[clamp(1.6rem,2.6vw,2.125rem)] font-bold leading-tight text-brand-900;
+        @apply font-serif text-[clamp(1.625rem,2.4vw,2rem)] font-bold leading-tight text-brand-900;
     }
 
 
@@ -723,11 +723,106 @@
     }
 
     /*
-     * Content no longer fades in as it scrolls (public refinement, Nov 2026): a fade on every block is
-     * the template tell, and it hides the record from anyone who scrolls fast. Each page keeps one
-     * authored moment: the banner entrance, and the record's figures counting up. The .reveal,
-     * .reveal-photo and .reveal-line hooks stay in the markup and do nothing.
+     * Content does not fade in block by block (public refinement, Nov 2026): that is the template
+     * tell, and it hides the record from anyone who scrolls fast. The .reveal, .reveal-photo and
+     * .reveal-line hooks stay in the markup and do nothing.
+     *
+     * Dec 2026 refinement: a section may reveal its heading block once (.reveal-section) and its one
+     * photo (.reveal-image); body text never waits. Both stay visible unless app.js is running
+     * (.js-reveal, set by the script itself) and the visitor allows motion (.motion-ok).
      */
+    .motion-ok.js-reveal .reveal-section:not(.is-revealed) {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    .motion-ok.js-reveal .reveal-section {
+        transition: opacity 550ms cubic-bezier(0.23, 1, 0.32, 1), transform 550ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .motion-ok.js-reveal .reveal-image:not(.is-revealed) {
+        clip-path: inset(0 0 12% 0);
+        opacity: 0;
+    }
+
+    .motion-ok.js-reveal .reveal-image {
+        transition: clip-path 650ms cubic-bezier(0.23, 1, 0.32, 1), opacity 450ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    /*
+     * Sign-in pages (layouts/guest.blade.php, body.auth-page): 48px fields with a firm edge and a clear
+     * focus (maroon border and soft ring), and a primary button that lifts slightly on hover and
+     * presses in. Reduced motion: colour changes only.
+     */
+    /*
+     * Banig weave behind the sign-in pages: diagonal strips in alternating directions, like a woven
+     * Pangasinan mat. The SVG is only a shape (a mask); the colour is the brand token at 7%. The maroon
+     * band and the white card sit above it. Hidden in forced-colors (high contrast) mode.
+     */
+    .auth-page::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-color: rgb(var(--color-brand-800) / 0.07);
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cg stroke='black' stroke-width='1.6' fill='none' stroke-linecap='square'%3E%3Cpath d='M0 14L14 0M0 7L7 0M7 14L14 7'/%3E%3Cpath d='M14 0L28 14M21 0L28 7M14 7L21 14'/%3E%3Cpath d='M0 14L14 28M0 21L7 28M7 14L14 21'/%3E%3Cpath d='M14 28L28 14M21 28L28 21M14 21L21 14'/%3E%3C/g%3E%3C/svg%3E");
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cg stroke='black' stroke-width='1.6' fill='none' stroke-linecap='square'%3E%3Cpath d='M0 14L14 0M0 7L7 0M7 14L14 7'/%3E%3Cpath d='M14 0L28 14M21 0L28 7M14 7L21 14'/%3E%3Cpath d='M0 14L14 28M0 21L7 28M7 14L14 21'/%3E%3Cpath d='M14 28L28 14M21 28L28 21M14 21L21 14'/%3E%3C/g%3E%3C/svg%3E");
+        -webkit-mask-size: 28px 28px;
+        mask-size: 28px 28px;
+    }
+
+    @media (forced-colors: active) {
+        .auth-page::before { display: none; }
+    }
+
+    .auth-page .field-label {
+        @apply text-[0.9375rem];
+    }
+
+    .auth-page .field-input {
+        @apply min-h-12 rounded-sm border-line-strong shadow-[inset_0_1px_2px_rgb(var(--color-text)/0.05)];
+    }
+
+    .auth-page .field-input:focus {
+        @apply border-primary shadow-none ring-4 ring-primary/15;
+    }
+
+    .auth-page .btn-primary {
+        @apply min-h-12 shadow-panel transition-[background-color,box-shadow,transform] duration-base ease-out-strong
+               hover:-translate-y-px hover:shadow-overlay active:translate-y-0 active:scale-[0.98];
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .auth-page .btn-primary:hover { transform: none; }
+    }
+
+    /* Small label above a public heading: sentence case, tracked, muted (gold on dark bands). */
+    .eyebrow {
+        @apply text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-brand-600;
+    }
+
+    .eyebrow-on-dark {
+        @apply text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-gold;
+    }
+
+    /* A text link with an arrow that nudges on hover. */
+    .arrow-link {
+        @apply inline-flex min-h-11 items-center gap-2 font-semibold text-brand-700 underline-offset-4
+               transition-colors duration-fast ease-out-strong hover:text-brand-900 hover:underline;
+    }
+
+    .arrow-link svg {
+        @apply transition-transform duration-fast ease-out-strong;
+    }
+
+    .arrow-link:hover svg {
+        @apply translate-x-1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .arrow-link:hover svg { transform: none; }
+    }
 
     /*
      * Public-page motion (MOTION_INTENSITY 5, only with .motion-ok, so reduced-motion and no-JS

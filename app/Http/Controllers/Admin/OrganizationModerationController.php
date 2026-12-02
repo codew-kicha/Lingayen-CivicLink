@@ -38,6 +38,8 @@ class OrganizationModerationController extends Controller
                 ->withCount(['activities as verified_activities_count' => fn ($q) => $q->where('status', 'verified')])
                 ->when($request->string('q')->trim()->value(), fn ($q, $term) => $q->where('name', 'like', "%{$term}%"))
                 ->when($request->input('account') === 'none', fn ($q) => $q->whereNull('user_id'))
+                // Same definition as the dashboard's "Active accreditations" tile: one active accreditation each.
+                ->when($request->input('status') === 'accredited', fn ($q) => $q->whereHas('accreditations', fn ($a) => $a->where('status', 'active')))
                 ->when($request->input('status') === 'inactive', fn ($q) => $q->inactive())
                 // Same window as the dashboard's "Expiring within 90 days" tile.
                 ->when($request->input('status') === 'expiring', fn ($q) => $q->whereHas('accreditations', fn ($a) => $a->expiringWithin(90)))

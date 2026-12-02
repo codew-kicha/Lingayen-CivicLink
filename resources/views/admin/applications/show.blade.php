@@ -290,7 +290,8 @@
                             <p class="mt-1 text-sm text-muted">{{ $application->phaseNote() }}.</p>
                         </div>
                         <div class="p-6">
-                            <form method="POST" action="{{ route('admin.applications.hearing', $application) }}" class="space-y-4 rounded-md border border-line bg-canvas p-4">
+                            <form method="POST" action="{{ route('admin.applications.hearing', $application) }}" class="space-y-4 rounded-md border border-line bg-canvas p-4"
+                                  x-data="authForm" @submit="submit($event)">
                                 @csrf
                                 <p class="text-sm font-semibold text-ink">{{ $application->hearing_outcome ? 'Record another hearing' : 'Record the hearing' }}</p>
 
@@ -335,8 +336,9 @@
                                     @error('remarks')<p id="remarks-error" class="field-error">{{ $message }}</p>@enderror
                                 </div>
 
-                                <button type="submit" class="btn-secondary w-full">
-                                    <x-phosphor-paper-plane-tilt class="h-4 w-4" aria-hidden="true" />Record hearing and notify
+                                <button type="submit" class="btn-secondary w-full" :disabled="submitting">
+                                    <x-phosphor-paper-plane-tilt class="h-4 w-4" aria-hidden="true" />
+                                    <span x-text="submitting ? 'Recording…' : 'Record hearing and notify'">Record hearing and notify</span>
                                 </button>
                             </form>
 

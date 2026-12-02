@@ -62,7 +62,8 @@ export default {
                 // Spec names in tokens.css; the short class names were kept to avoid renaming ~300 uses.
                 paper: token('surface'),        // --color-surface
                 canvas: token('surface-muted'), // --color-surface-muted
-                band: token('band'),            // public grey bands only
+                band: token('band'),            // public warm bands only
+                gold: token('gold'),            // public hairlines, eyebrows on dark bands
                 line: {
                     DEFAULT: token('border'),
                     strong: token('border-strong'),
@@ -113,10 +114,13 @@ export default {
                 'out-strong': 'cubic-bezier(0.23, 1, 0.32, 1)',
             },
 
+            // Motion (public refinement, Dec 2026): hover 150, buttons 200, menus 260, section reveal 550.
             transitionDuration: {
-                fast: '120ms',
-                base: '180ms',
+                fast: '150ms',
+                base: '200ms',
+                nav: '260ms',
                 slow: '400ms',
+                reveal: '550ms',
             },
 
             zIndex: {

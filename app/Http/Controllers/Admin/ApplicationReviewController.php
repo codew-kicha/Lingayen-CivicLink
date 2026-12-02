@@ -13,6 +13,7 @@ use App\Notifications\AccreditationFeeChanged;
 use App\Notifications\ApplicationStatusChanged;
 use App\Notifications\CommitteeHearingRecorded;
 use App\Services\ApplicationSteps;
+use App\Services\PerformanceScoreCalculator;
 use App\Support\ListPagination;
 use App\Support\Mailer;
 use Illuminate\Database\Eloquent\Builder;
@@ -295,6 +296,10 @@ class ApplicationReviewController extends Controller
                 'reviewed_at' => now(),
             ]);
         });
+
+        // The score's period is the accreditation term, so a new term starts a new score row. Shown for
+        // information only; nothing in approval or renewal reads it.
+        app(PerformanceScoreCalculator::class)->recalculate($application->organization);
 
         $sent = Mailer::send($application->organization->user, new ApplicationStatusChanged($application->refresh()));
 

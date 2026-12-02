@@ -5,7 +5,7 @@
 --}}
 @php
     $benefits = [
-        ['phosphor-users-three', 'A vote on Local Special Bodies', 'Only accredited CSOs can be selected as voting representatives on the Local Development Council, Local Health Board, Local School Board and Local Peace and Order Council.'],
+        ['phosphor-users-three', 'Eligibility for Local Special Bodies', 'Only accredited CSOs can be selected as voting representatives on the Local Development Council, Local Health Board, Local School Board and Local Peace and Order Council.'],
         ['phosphor-map-trifold', 'A say in the municipality\'s plans', 'The Local Development Council drafts Lingayen\'s development plans and investment programs, and at least one fourth of its members come from CSOs.'],
         ['phosphor-chalkboard-teacher', 'Training for your officers', 'Organizations selected for Local Special Bodies go through the CSO Capacity Development Program, funded by the LGU.'],
         ['phosphor-handshake', 'A recognized partner of the LGU', 'Accreditation also counts for taking part in local government programs, and makes your organization a known partner for joint projects in your barangay.'],
@@ -22,38 +22,41 @@
         {{-- Why: five benefits and the honest caveat, closing the grid as its sixth tile. --}}
         <section id="why" class="scroll-mt-28" aria-labelledby="why-title">
             <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-end lg:gap-12">
-                <h2 id="why-title" class="section-title">Why get accredited</h2>
+                <div class="reveal-section">
+                    <p class="eyebrow">Benefits</p>
+                    <h2 id="why-title" class="section-title mt-3">Why get accredited</h2>
+                </div>
                 <p class="max-w-[58ch] leading-relaxed text-muted">
                     Accreditation by the Sangguniang Bayan is how a CSO earns a formal place in Lingayen's local governance.
                 </p>
             </div>
-            <ul class="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {{-- An editorial list rather than six equal cards (public refinement, Dec 2026). --}}
+            <ul class="mt-8 grid border-t border-line md:grid-cols-2 md:gap-x-12">
                 @foreach ($benefits as [$icon, $title, $detail])
-                    <li class="group flex gap-4 rounded-lg border border-line bg-paper p-6 transition duration-base ease-out-strong hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-panel">
-                        <x-dynamic-component :component="$icon" class="mt-hair h-6 w-6 shrink-0 text-brand-600 transition-colors duration-base group-hover:text-accent-600" aria-hidden="true" />
+                    <li class="flex gap-4 border-b border-line py-6">
+                        <x-dynamic-component :component="$icon" class="mt-hair h-6 w-6 shrink-0 text-brand-600" aria-hidden="true" />
                         <div>
-                            <h3 class="font-semibold text-ink">{{ $title }}</h3>
-                            <p class="mt-1 text-sm leading-relaxed text-muted">{{ $detail }}</p>
+                            <h3 class="text-[1.0625rem] font-semibold text-ink">{{ $title }}</h3>
+                            <p class="mt-1 leading-relaxed text-muted">{{ $detail }}</p>
                         </div>
                     </li>
                 @endforeach
-                <li class="flex gap-4 rounded-lg bg-brand-900 p-6 text-brand-100">
-                    <x-phosphor-info class="mt-hair h-6 w-6 shrink-0 text-accent-400" aria-hidden="true" />
-                    <div>
-                        <h3 class="font-semibold text-paper">Good to know</h3>
-                        <p class="mt-1 text-sm leading-relaxed">
-                            CSOs can join the Local Development Council's committees even without accreditation. Help for projects is
-                            decided case by case by the Mayor with the Sangguniang Bayan. Accreditation is not a promise of funding.
-                        </p>
-                    </div>
-                </li>
             </ul>
+            <aside class="mt-6 flex gap-4 border-l-4 border-gold bg-band px-6 py-4" aria-label="Good to know">
+                <x-phosphor-info class="mt-hair h-6 w-6 shrink-0 text-brand-700" aria-hidden="true" />
+                <p class="max-w-[72ch] leading-relaxed text-ink">
+                    <span class="font-semibold">Good to know:</span> CSOs can join the Local Development Council's committees even without
+                    accreditation. Help for projects is decided case by case by the Mayor with the Sangguniang Bayan. Accreditation is not
+                    a promise of funding, and it makes an organization eligible for a Local Special Body seat without guaranteeing one.
+                </p>
+            </aside>
         </section>
 
         {{-- Who can apply, as a check the visitor ticks: the answer says which application fits. --}}
         <section id="who" class="mt-section grid scroll-mt-28 gap-8 lg:grid-cols-2 lg:gap-12" aria-labelledby="who-title">
             <div x-data="eligibilityCheck">
-                <h2 id="who-title" class="section-title">Who can apply</h2>
+                <p class="eyebrow">Eligibility</p>
+                <h2 id="who-title" class="section-title mt-3">Who can apply</h2>
                 <p class="mt-4 max-w-[58ch] leading-relaxed text-muted">
                     Any non-government, non-profit organization working in Lingayen: people's organizations, cooperatives,
                     neighborhood associations, civic clubs, and NGOs. Tick what is true of your organization.
@@ -99,7 +102,7 @@
                     </p>
                 </div>
             </div>
-            <figure class="relative min-h-80 overflow-hidden rounded-lg">
+            <figure class="reveal-image relative min-h-80 overflow-hidden rounded-sm">
                 <img src="{{ asset('images/events/cso1.jpg') }}" alt="CSO members seated at an assembly in the Lingayen municipal covered court"
                      loading="lazy" width="1200" height="800" class="absolute inset-0 h-full w-full object-cover">
             </figure>
@@ -108,7 +111,10 @@
         {{-- How the review works: pick a step and read it in full. --}}
         <section id="how" class="mt-section scroll-mt-28" aria-labelledby="how-title">
             <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-end lg:gap-12">
-                <h2 id="how-title" class="section-title">How the review works</h2>
+                <div class="reveal-section">
+                    <p class="eyebrow">The process</p>
+                    <h2 id="how-title" class="section-title mt-3">How the review works</h2>
+                </div>
                 <p class="max-w-[58ch] leading-relaxed text-muted">
                     Choose a phase to see what happens, who acts, and what you receive. You follow every phase from your CivicLink
                     account, and the office's remarks after the committee hearing reach you by email.
@@ -139,7 +145,10 @@
         <section id="submit" class="mt-section grid scroll-mt-28 gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12" aria-labelledby="submit-title"
                  x-data="requirementsChecklist(@js($counts))">
             <div>
-                <h2 id="submit-title" class="section-title">What you need to submit</h2>
+                <div class="reveal-section">
+                    <p class="eyebrow">Requirements</p>
+                    <h2 id="submit-title" class="section-title mt-3">What you need to submit</h2>
+                </div>
                 <p class="mt-4 max-w-[58ch] leading-relaxed text-muted">
                     As listed on the Sangguniang Bayan's forms. The form and member list are filled in on the website; the rest are
                     uploaded after the Desk Office approves your form. Tick each one as you gather it.
@@ -161,21 +170,25 @@
                             <div class="h-1 rounded-full bg-brand-600 transition-[width] duration-slow ease-out-strong"
                                  :style="`width: ${ready('{{ $key }}') / total('{{ $key }}') * 100}%`"></div>
                         </div>
-                        <ul class="mt-3 divide-y divide-line rounded-lg border border-line bg-paper">
-                            @foreach ($form['items'] as $item)
-                                @php $id = $key.'.'.$loop->index; @endphp
-                                <li>
-                                    <label class="flex min-h-11 cursor-pointer items-start gap-3 px-4 py-3 transition-colors duration-fast hover:bg-brand-50">
-                                        <input type="checkbox" :checked="ticked['{{ $id }}']" @change="toggle('{{ $id }}')"
-                                               class="mt-hair h-5 w-5 shrink-0 rounded-sm border-line-strong text-primary">
-                                        <span class="min-w-0 flex-1 text-ink" :class="ticked['{{ $id }}'] && 'text-muted line-through decoration-brand-300'">{{ $item }}</span>
-                                        <span @class(['shrink-0 rounded-sm px-2 py-hair text-xs font-semibold',
-                                                     'bg-success-subtle text-success' => $madeOnline($item),
-                                                     'bg-canvas text-muted' => ! $madeOnline($item)])>{{ $madeOnline($item) ? 'Filled in online' : 'Upload' }}</span>
-                                    </label>
-                                </li>
-                            @endforeach
-                        </ul>
+                        {{-- Two groups: what the website makes from the online form, and what the CSO uploads. --}}
+                        @php [$online, $upload] = collect($form['items'])->partition(fn ($item) => $madeOnline($item)); @endphp
+                        @foreach ([['Made for you when you apply online', 'Generated from what you enter on the website; nothing to upload.', $online],
+                                   ['You upload after your form is approved', 'PDF, JPG or PNG, up to 5 MB each. Each file is checked as you upload it.', $upload]] as [$heading, $hint, $items])
+                            <h3 class="mt-6 font-semibold text-ink">{{ $heading }}</h3>
+                            <p class="mt-1 text-sm text-muted">{{ $hint }}</p>
+                            <ul class="mt-3 divide-y divide-line border-y border-line">
+                                @foreach ($items as $index => $item)
+                                    @php $id = $key.'.'.$index; @endphp
+                                    <li>
+                                        <label class="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-3 transition-colors duration-fast hover:bg-brand-50">
+                                            <input type="checkbox" :checked="ticked['{{ $id }}']" @change="toggle('{{ $id }}')"
+                                                   class="mt-hair h-5 w-5 shrink-0 rounded-sm border-line-strong text-primary">
+                                            <span class="min-w-0 flex-1 text-ink" :class="ticked['{{ $id }}'] && 'text-muted line-through decoration-brand-300'">{{ $item }}</span>
+                                        </label>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endforeach
                         @if ($form['note'])
                             <p class="mt-3 text-sm text-muted">Filing on paper at the office? {{ $form['note'] }}</p>
                         @endif
