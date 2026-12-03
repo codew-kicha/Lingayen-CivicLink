@@ -20,6 +20,17 @@ class Document extends Model
         return config("document_types.{$type}.expires", true) !== false;
     }
 
+    /**
+     * The document types that carry an expiry date. A date stored on any other type (kept from before
+     * the type stopped asking for one) is ignored.
+     *
+     * @return list<string>
+     */
+    public static function expiringTypes(): array
+    {
+        return array_values(array_filter(array_keys(config('document_types')), fn (string $type) => self::expires($type)));
+    }
+
     /** @return list<string> */
     public static function requiredTypes(): array
     {

@@ -19,7 +19,7 @@ class RequirementExpiryAndChartLabelsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_receipt_and_the_dole_sec_certificate_ask_for_no_expiry(): void
+    public function test_the_receipt_the_dole_sec_certificate_and_the_constitution_ask_for_no_expiry(): void
     {
         Storage::fake('local');
         Notification::fake();
@@ -28,21 +28,32 @@ class RequirementExpiryAndChartLabelsTest extends TestCase
         $this->approveForm($this->submitForm($rep));
 
         $this->actingAs($rep)->get(route('cso.application.requirements.show'))->assertOk()
-            ->assertSee('id="exp-constitution_bylaws"', false)
+            ->assertDontSee('id="exp-constitution_bylaws"', false)
             ->assertDontSee('id="exp-fee_receipt"', false)
             ->assertDontSee('id="exp-dole_sec_certification"', false);
 
-        // A date sent anyway is not kept; the constitution's still is.
+        // A date sent anyway is not kept.
         $later = now()->addYear()->toDateString();
         $this->uploadRequirements($rep, $this->requirementFiles(['fee_receipt', 'constitution_bylaws', 'dole_sec_certification']), [
             'expires_at' => ['fee_receipt' => $later, 'dole_sec_certification' => $later, 'constitution_bylaws' => $later],
         ])->assertSessionHasNoErrors();
 
-        $this->assertNull(Document::where('document_type', 'fee_receipt')->value('expires_at'));
-        $this->assertNull(Document::where('document_type', 'dole_sec_certification')->value('expires_at'));
-        $this->assertSame($later, Document::where('document_type', 'constitution_bylaws')->first()->expires_at->toDateString());
-        $this->assertFalse(Document::expires('fee_receipt'));
-        $this->assertTrue(Document::expires('constitution_bylaws'));
+        foreach (['fee_receipt', 'dole_sec_certification', 'constitution_bylaws'] as $type) {
+            $this->assertNull(Document::where('document_type', $type)->value('expires_at'), $type);
+            $this->assertFalse(Document::expires($type), $type);
+        }
+    }
+
+    public function test_an_old_expiry_on_a_constitution_no_longer_counts(): void
+    {
+        $organization = Organization::factory()->accredited()->create();
+        $organization->documents()->create([
+            'document_type' => 'constitution_bylaws', 'file_path' => 'documents/x.pdf', 'original_filename' => 'x.pdf',
+            'mime_type' => 'application/pdf', 'expires_at' => now()->addDays(10)->toDateString(),
+        ]);
+
+        $this->actingAs($organization->user)->get(route('cso.dashboard'))->assertOk()
+            ->assertViewHas('expiringDocuments', fn ($documents) => $documents->isEmpty());
     }
 
     public function test_a_small_part_of_a_split_bar_still_shows_its_percentage(): void

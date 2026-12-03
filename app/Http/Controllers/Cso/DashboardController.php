@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Cso;
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Models\ApplicationModel;
+use App\Models\Document;
 use App\Services\ApplicationSteps;
 use Illuminate\View\View;
 
@@ -43,6 +44,7 @@ class DashboardController extends Controller
             'recentActivities' => $organization?->activities()->latest('activity_date')->latest('id')->limit(5)->get() ?? collect(),
             'expiringDocuments' => $organization
                 ?->documents()
+                ->whereIn('document_type', Document::expiringTypes())
                 ->whereNotNull('expires_at')
                 ->where('expires_at', '<=', now()->addDays(60))
                 ->orderBy('expires_at')

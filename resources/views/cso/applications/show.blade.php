@@ -98,7 +98,7 @@
                                        class="entity-link">{{ $document->original_filename }}</a>
                                 </td>
                                 <td class="table-date">
-                                    {{ $document->expires_at?->format('d M Y') ?? '--' }}
+                                    {{ (\App\Models\Document::expires($document->document_type) ? $document->expires_at?->format('d M Y') : null) ?? '--' }}
                                 </td>
                             </tr>
                         @endforeach

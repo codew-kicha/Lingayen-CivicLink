@@ -131,7 +131,7 @@
                                                 <x-phosphor-file-pdf class="h-4 w-4 shrink-0" aria-hidden="true" />{{ $document->original_filename }}
                                             </a>
                                         </td>
-                                        <td class="table-date" data-label="Expires">{{ $document->expires_at?->format('d M Y') ?? '--' }}</td>
+                                        <td class="table-date" data-label="Expires">{{ (\App\Models\Document::expires($document->document_type) ? $document->expires_at?->format('d M Y') : null) ?? '--' }}</td>
                                         <td class="table-cell pr-6"><x-ocr-badge :document="$document" compact /></td>
                                     </tr>
                                 @endforeach

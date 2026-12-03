@@ -136,7 +136,8 @@ class PerformanceScoreCalculator
 
         $current = $organization->documents()
             ->whereIn('document_type', $required)
-            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', now()->toDateString()))
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', now()->toDateString())
+                ->orWhereNotIn('document_type', Document::expiringTypes()))
             ->distinct()
             ->count('document_type');
 
