@@ -4,18 +4,38 @@
 // - CLIP (zero-shot image classification): does the photo show this activity, or a screenshot, a
 //   poster, a document, a selfie, an empty place? The labels come from App\Models\ActivityPhoto.
 // - YOLOS-tiny (object detection): how many people are visible.
-// The result goes to the server (ActivityVerificationController@vision), which turns it into findings.
-import { pipeline } from '@huggingface/transformers';
+// The models run in a background thread (vision.worker.js), so the page stays responsive while they
+// work. The result goes to the server (ActivityVerificationController@vision), which turns it into
+// findings.
 
-let models;
+let worker;
+let nextId = 0;
+const waiting = new Map();      // id => { resolve, reject, onProgress }
 
-/** Both models, loaded once per page; onProgress gets Transformers.js download events. */
-function load(onProgress) {
-    models ??= Promise.all([
-        pipeline('zero-shot-image-classification', 'Xenova/clip-vit-base-patch32', { dtype: 'q8', progress_callback: onProgress }),
-        pipeline('object-detection', 'Xenova/yolos-tiny', { dtype: 'q8', progress_callback: onProgress }),
-    ]);
-    return models;
+/** One worker per page, kept for later photos so the models load only once. */
+function start() {
+    if (worker) return worker;
+    worker = new Worker(new URL('./vision.worker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => {
+        if (data.type === 'progress') {
+            waiting.forEach(({ onProgress }) => onProgress?.(data.event));
+            return;
+        }
+        const job = waiting.get(data.id);
+        if (!job) return;
+        waiting.delete(data.id);
+        data.type === 'result' ? job.resolve(data.result) : job.reject(new Error(data.message));
+    };
+    worker.onerror = (event) => {
+        // The worker itself failed (it could not start, or ran out of memory): stop every waiting photo
+        // and start a fresh worker next time.
+        event.preventDefault?.();
+        waiting.forEach(({ reject }) => reject(new Error(event.message || 'The AI could not run in this browser')));
+        waiting.clear();
+        worker.terminate();
+        worker = null;
+    };
+    return worker;
 }
 
 /**
@@ -28,20 +48,11 @@ function load(onProgress) {
  * @param {string} title    the activity's title
  * @param {object} prompts  key => prompt from the server; `activity` is filled in with the title
  */
-export async function analyzePhoto(url, title, prompts, onProgress) {
-    const [classify, detect] = await load(onProgress);
-    const labels = { ...prompts, activity: `a photo of ${title}` };
-    const keys = Object.keys(labels);
-
-    const results = await classify(url, keys.map((key) => labels[key]));
-    const scoreOf = Object.fromEntries(results.map((r) => [r.label, r.score]));
-    const scored = keys.map((key) => [key, scoreOf[labels[key]] ?? 0]).sort((a, b) => b[1] - a[1]);
-    const match = (scoreOf[labels.activity] ?? 0) + (scoreOf[labels.community] ?? 0);
-    // The closest thing that isn't an activity (a screenshot, a poster...), to say what a weak match resembles.
-    const other = scored.find(([key]) => key !== 'activity' && key !== 'community')[0];
-
-    const boxes = await detect(url, { threshold: 0.6 });
-    const people = boxes.filter((box) => box.label === 'person').length;
-
-    return { match: Math.min(1, Math.round(match * 1000) / 1000), label: scored[0][0], other, people };
+export function analyzePhoto(url, title, prompts, onProgress) {
+    return new Promise((resolve, reject) => {
+        const id = ++nextId;
+        waiting.set(id, { resolve, reject, onProgress });
+        // The worker resolves relative addresses against its own script, so it gets the full address.
+        start().postMessage({ id, url: new URL(url, window.location.href).href, title, prompts: { ...prompts } });
+    });
 }

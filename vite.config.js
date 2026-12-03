@@ -8,6 +8,11 @@ export default defineConfig({
             refresh: true,
         }),
     ],
+    // The on-device AI's worker (resources/js/vision.worker.js) is a module, so Transformers.js can
+    // load its parts on demand inside it.
+    worker: {
+        format: 'es',
+    },
     build: {
         rollupOptions: {
             output: {
